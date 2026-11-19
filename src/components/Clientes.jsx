@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabaseClient";
 import EditarCliente from "./EditarCliente";
+import ComunicacionesCliente from "./ComunicacionesCliente";
 import { construirUrlWhatsApp } from "../utils/whatsapp";
 
 export default function Clientes() {
@@ -513,6 +514,14 @@ useEffect(() => {
             </button>
           )}
         </div>
+
+        <ComunicacionesCliente
+          clienteId={clienteSeleccionada.id}
+          onActualizada={datos => {
+            setClientes(actuales => actuales.map(cliente => cliente.id === datos.id ? { ...cliente, ...datos } : cliente));
+            setClienteSeleccionada(actual => actual?.id === datos.id ? { ...actual, ...datos } : actual);
+          }}
+        />
 
         {/* RESUMEN DE CLIENTA */}
 

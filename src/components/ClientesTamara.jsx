@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabaseClient";
 import EditarCliente from "./EditarCliente";
+import ComunicacionesCliente from "./ComunicacionesCliente";
 import { construirUrlWhatsApp } from "../utils/whatsapp";
 
 export default function ClientesTamara() {
@@ -424,6 +425,15 @@ export default function ClientesTamara() {
             />
           </div>
         </div>
+
+        <ComunicacionesCliente
+          clienteId={clienteSeleccionada.cliente_id}
+          onActualizada={datos => {
+            setClientes(actuales => actuales.map(cliente => cliente.cliente_id === datos.id ? { ...cliente, ...datos } : cliente));
+            setClienteSeleccionada(actual => actual?.cliente_id === datos.id ? { ...actual, ...datos } : actual);
+            setIdentidadCliente(actual => actual?.id === datos.id ? { ...actual, ...datos } : actual);
+          }}
+        />
 
         {/* ORIGEN DE LA CLIENTA */}
         <div
