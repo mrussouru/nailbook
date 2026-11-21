@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import SelectorCliente from "./SelectorCliente";
 import CampoTelefono from "./CampoTelefono";
+import CalendarioMensualTamara from "./CalendarioMensualTamara";
 import { normalizarTelefono } from "../utils/telefonos";
 
 const formularioVacio = {
@@ -24,7 +25,6 @@ export default function AgendaTamara() {
   const [fechaSeleccionada, setFechaSeleccionada] = useState(
     fechaLocal(new Date())
   );
-  const [mostrarSelectorFecha, setMostrarSelectorFecha] = useState(false);
 
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
 
@@ -528,21 +528,6 @@ export default function AgendaTamara() {
     if (nuevoEstado === "cancelado") {
       cerrarTurno();
     }
-  }
-
-  // =========================
-  // NAVEGACIÓN DE FECHA
-  // =========================
-
-  function moverDia(cantidad) {
-    const fecha = new Date(
-      `${fechaSeleccionada}T12:00:00`
-    );
-
-    fecha.setDate(fecha.getDate() + cantidad);
-
-    setFechaSeleccionada(fechaLocal(fecha));
-    cerrarTurno();
   }
 
   // =========================
@@ -1383,125 +1368,11 @@ export default function AgendaTamara() {
         </form>
       )}
 
-      {/* SELECTOR DEL DÍA */}
-
-      <div
-        style={{
-          background: "#fff",
-          border: "1px solid #f0d9e8",
-          borderRadius: 16,
-          padding: 16,
-          marginBottom: 18
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 10
-          }}
-        >
-          <button
-            onClick={() => moverDia(-1)}
-            style={botonDia}
-            title="Día anterior"
-          >
-            ‹
-          </button>
-
-          <div
-            style={{
-              textAlign: "center",
-              minWidth: 0
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => setMostrarSelectorFecha(!mostrarSelectorFecha)}
-              aria-expanded={mostrarSelectorFecha}
-              aria-label="Elegir fecha de la agenda"
-              style={{
-                display: "block",
-                width: "100%",
-                border: "none",
-                background: "transparent",
-                padding: 0,
-                font: "inherit",
-                cursor: "pointer",
-                fontWeight: 800,
-                color: "#b05080",
-                textTransform: "capitalize"
-              }}
-            >
-              📅{" "}
-              {formatearFecha(
-                fechaSeleccionada
-              )}
-            </button>
-
-            {mostrarSelectorFecha && (
-              <div style={{ marginTop: 8 }}>
-                <input
-                  type="date"
-                  aria-label="Fecha de la agenda"
-                  value={fechaSeleccionada}
-                  onChange={(e) => {
-                    if (!e.target.value || !e.target.validity.valid) return;
-                    setFechaSeleccionada(e.target.value);
-                    cerrarTurno();
-                    setMostrarSelectorFecha(false);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Escape") setMostrarSelectorFecha(false);
-                  }}
-                  style={inputStyle}
-                />
-                <button
-                  type="button"
-                  onClick={() => setMostrarSelectorFecha(false)}
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    color: "#999",
-                    fontSize: 12,
-                    cursor: "pointer",
-                    marginTop: 3
-                  }}
-                >
-                  Cancelar
-                </button>
-              </div>
-            )}
-
-            <button
-              onClick={() =>
-                setFechaSeleccionada(
-                  fechaLocal(new Date())
-                )
-              }
-              style={{
-                border: "none",
-                background: "transparent",
-                color: "#999",
-                fontSize: 12,
-                cursor: "pointer",
-                marginTop: 3
-              }}
-            >
-              Ir a hoy
-            </button>
-          </div>
-
-          <button
-            onClick={() => moverDia(1)}
-            style={botonDia}
-            title="Día siguiente"
-          >
-            ›
-          </button>
-        </div>
-      </div>
+      <CalendarioMensualTamara
+        fechaSeleccionada={fechaSeleccionada}
+        onSeleccionarFecha={setFechaSeleccionada}
+        turnos={turnos}
+      />
 
       {/* CONTENIDO */}
 
@@ -1776,19 +1647,6 @@ function fechaLocal(fecha) {
   return `${año}-${mes}-${dia}`;
 }
 
-function formatearFecha(fecha) {
-  const date = new Date(
-    `${fecha}T12:00:00`
-  );
-
-  return date.toLocaleDateString("es-UY", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric"
-  });
-}
-
 function formatearFechaCorta(fecha) {
   const date = new Date(
     `${fecha}T12:00:00`
@@ -1889,18 +1747,6 @@ const botonSecundario = {
   background: "#fff",
   color: "#777",
   fontWeight: 700,
-  cursor: "pointer"
-};
-
-const botonDia = {
-  width: 38,
-  height: 38,
-  borderRadius: 10,
-  border: "none",
-  background: "#fce8f3",
-  color: "#b05080",
-  fontWeight: 900,
-  fontSize: 25,
   cursor: "pointer"
 };
 
