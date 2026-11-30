@@ -62,6 +62,9 @@ if (session) {
     }
   }
 
+  // Esperar el perfil evita montar el panel con un destino de otro rol.
+  // Al cerrar sesión el panel se desmonta: cada login crea un modo nuevo.
+  if (session && !usuario) return <p role="status">Cargando usuario...</p>
   if (session) return children
 
   return (

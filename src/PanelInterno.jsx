@@ -1,3 +1,4 @@
+import { inicioPanel, destinoCambioModo } from './utils/navegacionPanel'
 import logo from './assets/logo.png'
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { supabase } from './supabaseClient'
@@ -32,7 +33,9 @@ import {
 
 
 export default function PanelInterno() {
-  const [vista, setVista] = useState('calendario')
+  const { usuario } = useUsuario();
+  const [modo, setModo] = useState('mi-espacio')
+  const [vista, setVista] = useState(() => inicioPanel(usuario?.rol))
   const [servicios, setServicios] = useState([])
   const [turnos, setTurnos] = useState([])
   const [cargando, setCargando] = useState(true)
@@ -58,9 +61,16 @@ export default function PanelInterno() {
   const [profesionalSeleccionada, setProfesionalSeleccionada] = useState("todas");
   const hoy = formatDate(new Date())
   const manana = addDays(hoy, 1)
-  const { usuario } = useUsuario();
   const esDuenoActual = usuario?.rol === "dueno";
   const esProfesionalActual = usuario?.rol === "profesional";
+
+  function cambiarModo(nuevoModo) {
+    if (!esDuenoActual || !['mi-espacio', 'administracion'].includes(nuevoModo)) return;
+    setModo(nuevoModo);
+    setVista(actual => destinoCambioModo(actual, nuevoModo));
+    setTurnoSeleccionado(null);
+    setMsgPreview(null);
+  }
 
   const turnosVisibles = useMemo(() => {
 
@@ -394,6 +404,8 @@ const precioTurno = servicioSeleccionado?.precio ?? null;
             <div style={{ fontFamily:"'Segoe UI', sans-serif", background:'#fdf6f8', minHeight:'100vh', color:'#2d1f27' }}>
               <Header
               logo={logo}
+              modo={modo}
+              cambiarModo={cambiarModo}
               esMovil={esMovil}
               menuAbierto={menuAbierto}
               setMenuAbierto={setMenuAbierto}

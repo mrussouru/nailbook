@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useUsuario } from "../context/UsuarioContext";
+import { accesosPrincipalesDueno, equipoDueno, tamaraDueno, finanzasDueno, opcionesProfesional, inicioPanel } from "../utils/navegacionPanel";
 import { esDueno, esProfesional } from "../motores/auth";
 
 export default function Header({
@@ -10,7 +11,9 @@ export default function Header({
   vista,
   setVista,
   setTurnoSeleccionado,
-  salir
+  salir,
+  modo,
+  cambiarModo
 }) {
   const { usuario } = useUsuario();
 
@@ -57,50 +60,6 @@ export default function Header({
   // =========================
   // MENÚ DUEÑO
   // =========================
-
-  const accesosPrincipalesDueno = [
-    ["dashboard", "📊 Dashboard"],
-    ["calendario", "📅 Calendario"],
-    ["listado", "📋 Turnos"],
-    ["clientes", "👥 Clientes"],
-    ["nuevo", "➕ Nuevo turno"]
-  ];
-
-  const equipoDueno = [
-    ["profesionales", "👩‍🎨 Profesionales"],
-    ["servicios", "💅 Servicios"],
-    ["disponibilidad", "🗓 Disponibilidad"],
-    ["atencion", "🚶 Atención"]
-  ];
-
-  // Agenda Tamara.
-  // La opción se habilitará en el menú cuando conectemos
-  // la vista "agenda-tamara" en PanelInterno.
-  const tamaraDueno = [
-    ["dashboard-tamara", "📊 Mi dashboard"],
-    ["agenda-tamara", "📅 Mi agenda"],
-    ["servicios-tamara", "💇‍♀️ Mis servicios"],
-    ["clientes-tamara", "👩 Mis clientas"],
-    ["gastos-tamara", "💸 Gastos"]
-  ];
-
-  const finanzasDueno = [
-    ["liquidaciones", "💰 Producción"],
-    ["rendiciones", "📋 Rendiciones"],
-    ["gastos-salon", "💰 Gastos del salón"]
-  ];
-
-  // =========================
-  // MENÚ PROFESIONAL
-  // =========================
-
-  const opcionesProfesional = [
-    ["calendario", "📅 Mi agenda"],
-    ["listado", "📋 Mis turnos"],
-    ["atencion", "🚶 Atención"],
-    ["liquidaciones", "💰 Mi producción"],
-    ["rendiciones", "📋 Mis rendiciones"]
-  ];
 
   const opcionActiva = (opciones) =>
     opciones.some(([v]) => v === vista);
@@ -238,13 +197,19 @@ export default function Header({
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        gap: 20,
+        gap: esMovil ? 8 : 16,
+        flexWrap: esMovil ? "nowrap" : "wrap",
         minHeight: esMovil ? 70 : 72,
         position: "relative"
       }}
     >
       {/* LOGO */}
 
+      <button
+        onClick={() => navegar(inicioPanel(usuario?.rol, modo))}
+        aria-label={esDueno(usuario) && modo === "administracion" ? "Ir al Dashboard" : "Ir a Mi agenda"}
+        style={{ border: "none", padding: 0, background: "transparent", cursor: "pointer", flexShrink: 0 }}
+      >
       <img
         src={logo}
         alt="Tamy Ayelen"
@@ -254,6 +219,23 @@ export default function Header({
           flexShrink: 0
         }}
       />
+
+      </button>
+
+      {esDueno(usuario) && (
+        <label style={{ display: "flex", flexDirection: "column", gap: 3, color: "#b05080", fontSize: 12, minWidth: 0 }}>
+          Vista
+          <select
+            aria-label="Vista"
+            value={modo}
+            onChange={e => { cambiarModo(e.target.value); setSubmenuAbierto(null); }}
+            style={{ width: esMovil ? 140 : 155, maxWidth: "100%", minHeight: 44, border: "1px solid #f0d9e8", borderRadius: 10, background: "#fdf6f8", color: "#b05080", padding: "8px 6px", fontSize: 13 }}
+          >
+            <option value="mi-espacio">Mi espacio</option>
+            <option value="administracion">Administración</option>
+          </select>
+        </label>
+      )}
 
       {/* =========================
           MÓVIL
@@ -296,6 +278,22 @@ export default function Header({
             >
               {esDueno(usuario) && (
                 <>
+                  {modo === "mi-espacio" ? <>
+                  <div style={tituloSeccionMovil}>
+                    Mi espacio
+                  </div>
+
+                  {tamaraDueno.map(([v, l]) => (
+                    <button
+                      key={v}
+                      onClick={() => navegar(v)}
+                      style={botonMovil(vista === v)}
+                    >
+                      {l}
+                    </button>
+                  ))}
+
+                  </> : <>
                   <div style={tituloSeccionMovil}>
                     Principal
                   </div>
@@ -325,20 +323,6 @@ export default function Header({
                   ))}
 
                   <div style={tituloSeccionMovil}>
-                    Tamara
-                  </div>
-
-                  {tamaraDueno.map(([v, l]) => (
-                    <button
-                      key={v}
-                      onClick={() => navegar(v)}
-                      style={botonMovil(vista === v)}
-                    >
-                      {l}
-                    </button>
-                  ))}
-
-                  <div style={tituloSeccionMovil}>
                     Finanzas
                   </div>
 
@@ -351,6 +335,7 @@ export default function Header({
                       {l}
                     </button>
                   ))}
+                  </>}
                 </>
               )}
 
@@ -410,11 +395,16 @@ export default function Header({
             alignItems: "center",
             justifyContent: "flex-end",
             gap: 4,
+            flexWrap: "wrap",
+            minWidth: 0,
             flex: 1
           }}
         >
           {esDueno(usuario) && (
             <>
+              {modo === "mi-espacio" ? tamaraDueno.map(([v, l]) => (
+                <button key={v} onClick={() => navegar(v)} style={botonPrincipal(vista === v)}>{l}</button>
+              )) : <>
               {accesosPrincipalesDueno.map(([v, l]) => (
                 <button
                   key={v}
@@ -432,16 +422,11 @@ export default function Header({
               />
 
               <SubmenuEscritorio
-                id="tamara"
-                label="💇‍♀️ Tamara"
-                opciones={tamaraDueno}
-              />
-
-              <SubmenuEscritorio
                 id="finanzas"
                 label="💰 Finanzas"
                 opciones={finanzasDueno}
               />
+              </>}
             </>
           )}
 
