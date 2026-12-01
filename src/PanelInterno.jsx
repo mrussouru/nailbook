@@ -19,6 +19,7 @@ import Servicios from "./components/Servicios";
 import AtencionEspontanea from "./components/AtencionEspontanea";
 import Dashboard from "./components/Dashboard";
 import Clientes from "./components/Clientes";
+import TinturasTamara from "./components/TinturasTamara";
 import AgendaTamara from "./components/AgendaTamara";
 import ServiciosTamara from "./components/ServiciosTamara";
 import ClientesTamara from "./components/ClientesTamara";
@@ -587,6 +588,8 @@ setTurnoSeleccionado={setTurnoSeleccionado}
           {vista === "clientes-tamara" && usuario?.rol === "dueno" && (
             <ClientesTamara />
           )}
+
+          {vista === "tinturas-tamara" && usuario?.rol === "dueno" && <TinturasTamara />}
 
           {vista === "gastos-tamara" && usuario?.rol === "dueno" && (
             <GastosTamara />

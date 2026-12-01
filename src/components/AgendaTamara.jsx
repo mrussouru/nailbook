@@ -1,3 +1,6 @@
+import TinturasUtilizadasTamara from "./TinturasUtilizadasTamara";
+import { useUsuario } from "../context/UsuarioContext";
+import { admiteTinturas, prepararConsumos, ejecutarOperacion, operacionPendiente, reintentarOperacion } from "../utils/tinturasTamara";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
 import SelectorCliente from "./SelectorCliente";
@@ -18,6 +21,12 @@ const formularioVacio = {
 };
 
 export default function AgendaTamara() {
+  const { usuario } = useUsuario();
+  const [tinturas, setTinturas] = useState([]);
+  const [sinTinturas, setSinTinturas] = useState(false);
+  const [finalizacionPendiente, setFinalizacionPendiente] = useState(null);
+  const finalizando = useRef(false);
+  const [errorFinalizacion, setErrorFinalizacion] = useState("");
   const [turnos, setTurnos] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
@@ -228,6 +237,11 @@ export default function AgendaTamara() {
     setErrorCita("");
     setMensajeCita("");
     setTurnoAbierto(turno);
+    setDetalles([]);
+    setTinturas([]);
+    setSinTinturas(false);
+    setErrorFinalizacion("");
+    setFinalizacionPendiente(operacionPendiente(usuario?.auth_id, `finalizar:${turno.id}`));
     cerrarFormulario();
     setNuevoConcepto({
       servicio_id: "",
@@ -239,7 +253,7 @@ export default function AgendaTamara() {
   }
 
   function cerrarTurno() {
-    if (envioCita.current) return;
+    if (envioCita.current || finalizando.current) return;
     setEdicionCita(null);
     setErrorCita("");
     setMensajeCita("");
@@ -342,7 +356,9 @@ export default function AgendaTamara() {
         turno_id,
         concepto,
         importe,
-        orden
+        orden,
+        servicio_id,
+        servicios_tamara (nombre)
       `)
       .eq("turno_id", turnoId)
       .order("orden", { ascending: true });
@@ -368,7 +384,7 @@ export default function AgendaTamara() {
   async function agregarConcepto(e) {
     e.preventDefault();
 
-    if (!turnoAbierto) return;
+    if (!turnoAbierto || finalizando.current || finalizacionPendiente) return;
 
     const concepto = nuevoConcepto.concepto.trim();
     const importe = Number(nuevoConcepto.importe);
@@ -429,7 +445,7 @@ export default function AgendaTamara() {
   }
 
   async function eliminarConcepto(detalleId) {
-    if (!turnoAbierto) return;
+    if (!turnoAbierto || finalizando.current || finalizacionPendiente) return;
 
     const confirmar = window.confirm(
       "¿Eliminar este concepto del trabajo?"
@@ -458,27 +474,47 @@ export default function AgendaTamara() {
   // ESTADOS
   // =========================
 
-  async function cambiarEstado(nuevoEstado) {
-    if (!turnoAbierto) return;
-
-    if (
-      nuevoEstado === "completado" &&
-      detalles.length === 0
-    ) {
-      alert(
-        "Agregá al menos un concepto antes de completar la atención."
-      );
-      return;
+  async function completarAtencion(reintento = false) {
+    if (!turnoAbierto || finalizando.current) return;
+    setErrorFinalizacion("");
+    finalizando.current = true;
+    setGuardandoDetalle(true);
+    const turnoId = turnoAbierto.id;
+    const scope = `finalizar:${turnoId}`;
+    try {
+      let resultado;
+      if (reintento) {
+        resultado = await reintentarOperacion(supabase, usuario?.auth_id, scope);
+      } else {
+        if (cargandoDetalle || !detalles.length) throw new Error("Agregá al menos un concepto antes de completar.");
+        if (admiteTinturas(detalles) && !sinTinturas && !tinturas.length) {
+          throw new Error("Indicá las tinturas utilizadas o marcá «No utilicé tinturas».");
+        }
+        const consumos = admiteTinturas(detalles) && !sinTinturas ? prepararConsumos(tinturas) : [];
+        if (!window.confirm(`¿Completar esta atención por ${formatearDinero(totalDetalle)}?`)) return;
+        resultado = await ejecutarOperacion(supabase, usuario?.auth_id, scope, 'completar_atencion_tamara', {
+          p_turno_id: turnoId, p_tinturas: consumos
+        });
+      }
+      setTurnos(actual => actual.map(t => t.id === turnoId ? { ...t, estado: 'completado' } : t));
+      setTurnoAbierto(actual => actual?.id === turnoId ? { ...actual, estado: 'completado' } : actual);
+      if (resultado.consumos?.some(c => Number(c.stock_actual) < 0)) {
+        setMensajeCita("Atención completada. Hay tinturas con stock negativo: revisá el inventario.");
+      }
+    } catch (e) {
+      setErrorFinalizacion(e.message || "No se pudo confirmar la atención. Reintentá la solicitud guardada.");
+    } finally {
+      setFinalizacionPendiente(operacionPendiente(usuario?.auth_id, scope));
+      finalizando.current = false;
+      setGuardandoDetalle(false);
     }
+  }
+
+  async function cambiarEstado(nuevoEstado) {
+    if (!turnoAbierto || finalizando.current || finalizacionPendiente) return;
+    if (nuevoEstado === 'completado') return completarAtencion();
 
     let mensajeConfirmacion = "";
-
-    if (nuevoEstado === "completado") {
-      mensajeConfirmacion =
-        `¿Completar esta atención por ${formatearDinero(
-          totalDetalle
-        )}?`;
-    }
 
     if (nuevoEstado === "cancelado") {
       mensajeConfirmacion =
@@ -535,8 +571,8 @@ export default function AgendaTamara() {
   // =========================
 
   if (turnoAbierto) {
-    const puedeEditarCita = ["pendiente", "confirmado"].includes(turnoAbierto.estado);
-    const puedeEditar =
+    const puedeEditarCita = !finalizacionPendiente && ["pendiente", "confirmado"].includes(turnoAbierto.estado);
+    const puedeEditar = !finalizacionPendiente &&
       turnoAbierto.estado !== "completado" &&
       turnoAbierto.estado !== "cancelado" &&
       turnoAbierto.estado !== "ausente";
@@ -545,7 +581,7 @@ export default function AgendaTamara() {
       <div>
         <button
           onClick={cerrarTurno}
-          disabled={guardandoCita}
+          disabled={guardandoCita || guardandoDetalle}
           style={{
             ...botonSecundario,
             marginBottom: 18
@@ -670,10 +706,10 @@ export default function AgendaTamara() {
             </div>
             {puedeEditarCita && !edicionCita && (
               <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12 }}>
-                <button disabled={guardandoDetalle || Boolean(edicionCita)} style={botonSecundario} onClick={() => iniciarEdicionCita("nota")}>
+                <button disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)} style={botonSecundario} onClick={() => iniciarEdicionCita("nota")}>
                   Editar nota
                 </button>
-                <button disabled={guardandoDetalle || Boolean(edicionCita)} style={botonSecundario} onClick={() => iniciarEdicionCita("horario")}>
+                <button disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)} style={botonSecundario} onClick={() => iniciarEdicionCita("horario")}>
                   Reagendar
                 </button>
               </div>
@@ -683,7 +719,7 @@ export default function AgendaTamara() {
                 {edicionCita === "nota" ? (
                   <Campo label="Nota de la cita">
                     <textarea aria-label="Nota de la cita" rows={4} value={notaBorrador}
-                      disabled={guardandoCita} onChange={(e) => setNotaBorrador(e.target.value)}
+                      disabled={guardandoCita || guardandoDetalle} onChange={(e) => setNotaBorrador(e.target.value)}
                       style={{ ...inputStyle, resize: "vertical" }} />
                   </Campo>
                 ) : (
@@ -691,21 +727,21 @@ export default function AgendaTamara() {
                     <p>Horario actual: {turnoAbierto.fecha} · {turnoAbierto.hora}</p>
                     <Campo label="Nueva fecha">
                       <input aria-label="Nueva fecha" type="date" required value={horarioBorrador.fecha}
-                        disabled={guardandoCita} style={inputStyle}
+                        disabled={guardandoCita || guardandoDetalle} style={inputStyle}
                         onChange={(e) => setHorarioBorrador((actual) => ({ ...actual, fecha: e.target.value }))} />
                     </Campo>
                     <Campo label="Nueva hora">
                       <input aria-label="Nueva hora" type="time" step="1" required value={horarioBorrador.hora}
-                        disabled={guardandoCita} style={inputStyle}
+                        disabled={guardandoCita || guardandoDetalle} style={inputStyle}
                         onChange={(e) => setHorarioBorrador((actual) => ({ ...actual, hora: e.target.value }))} />
                     </Campo>
                   </>
                 )}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-                  <button type="submit" disabled={guardandoCita} style={botonPrincipal}>
+                  <button type="submit" disabled={guardandoCita || guardandoDetalle} style={botonPrincipal}>
                     {guardandoCita ? "Guardando…" : "Guardar"}
                   </button>
-                  <button type="button" disabled={guardandoCita} style={botonSecundario}
+                  <button type="button" disabled={guardandoCita || guardandoDetalle} style={botonSecundario}
                     onClick={() => { setEdicionCita(null); setErrorCita(""); }}>Cancelar</button>
                 </div>
               </form>
@@ -927,7 +963,7 @@ export default function AgendaTamara() {
                   >
                     <button
                       type="submit"
-                      disabled={guardandoDetalle || Boolean(edicionCita)}
+                      disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)}
                       style={{
                         ...botonPrincipal,
                         width: "100%",
@@ -977,6 +1013,21 @@ export default function AgendaTamara() {
         </div>
 
         {/* ACCIONES */}
+
+        <TinturasUtilizadasTamara
+          key={turnoAbierto.id}
+          compatible={admiteTinturas(detalles)}
+          turnoId={turnoAbierto.id}
+          completado={turnoAbierto.estado === 'completado'}
+          filas={tinturas} setFilas={setTinturas}
+          sinTinturas={sinTinturas} setSinTinturas={setSinTinturas}
+          disabled={!puedeEditar || guardandoDetalle || Boolean(edicionCita)}
+        />
+        {errorFinalizacion && <p role="alert" style={{ color: '#a32d3c' }}>{errorFinalizacion}</p>}
+        {finalizacionPendiente && <div className="tinturas"><div className="aviso">
+          Hay una finalización pendiente de confirmar. Se reenviarán las mismas cantidades sin duplicarlas.
+          <button disabled={guardandoDetalle} onClick={() => completarAtencion(true)}>Reintentar finalización guardada</button>
+        </div></div>}
 
         <div
           style={{
@@ -1033,7 +1084,7 @@ export default function AgendaTamara() {
                 {turnoAbierto.estado !==
                   "confirmado" && (
                   <button
-                    disabled={guardandoDetalle || Boolean(edicionCita)}
+                    disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)}
                     onClick={() =>
                       cambiarEstado("confirmado")
                     }
@@ -1044,7 +1095,7 @@ export default function AgendaTamara() {
                 )}
 
                 <button
-                  disabled={guardandoDetalle || Boolean(edicionCita)}
+                  disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)}
                   onClick={() =>
                     cambiarEstado("ausente")
                   }
@@ -1054,7 +1105,7 @@ export default function AgendaTamara() {
                 </button>
 
                 <button
-                  disabled={guardandoDetalle || Boolean(edicionCita)}
+                  disabled={guardandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente)}
                   onClick={() =>
                     cambiarEstado("cancelado")
                   }
@@ -1066,7 +1117,7 @@ export default function AgendaTamara() {
 
               <button
                 disabled={
-                  guardandoDetalle || Boolean(edicionCita) ||
+                  guardandoDetalle || cargandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente) ||
                   detalles.length === 0
                 }
                 onClick={() =>
@@ -1075,12 +1126,12 @@ export default function AgendaTamara() {
                 style={{
                   ...botonCompletar,
                   opacity:
-                    guardandoDetalle || Boolean(edicionCita) ||
+                    guardandoDetalle || cargandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente) ||
                     detalles.length === 0
                       ? 0.5
                       : 1,
                   cursor:
-                    guardandoDetalle || Boolean(edicionCita) ||
+                    guardandoDetalle || cargandoDetalle || Boolean(edicionCita) || Boolean(finalizacionPendiente) ||
                     detalles.length === 0
                       ? "not-allowed"
                       : "pointer"
