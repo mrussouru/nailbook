@@ -1,7 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "../supabaseClient";
+import { useUsuario } from "../context/UsuarioContext";
 
 export default function Profesionales() {
+  const { usuario } = useUsuario();
+  const esDueno = usuario?.rol === "dueno";
+  const cambiosOnlineEnCurso = useRef(new Set());
+  const [pendientesOnline, setPendientesOnline] = useState({});
+  const [erroresOnline, setErroresOnline] = useState({});
   const [profesionales, setProfesionales] = useState([]);
   const [servicios, setServicios] = useState([]);
   const [serviciosSeleccionados, setServiciosSeleccionados] = useState([]);
@@ -223,6 +229,36 @@ setMostrarFormulario(true)
   
     await cargarProfesionales();
   
+  }
+
+  async function cambiarReservasOnline(p, nuevoValor) {
+    if (!esDueno || cambiosOnlineEnCurso.current.has(p.id)) return;
+
+    cambiosOnlineEnCurso.current.add(p.id);
+    setPendientesOnline(actual => ({ ...actual, [p.id]: true }));
+    setErroresOnline(actual => ({ ...actual, [p.id]: "" }));
+
+    try {
+      const { data, error } = await supabase.rpc(
+        "configurar_reserva_publica_profesional",
+        { p_profesional_id: p.id, p_habilitada: nuevoValor }
+      );
+      if (error || data !== nuevoValor) throw error || new Error("Respuesta inesperada");
+
+      setProfesionales(actual => actual.map(profesional =>
+        profesional.id === p.id
+          ? { ...profesional, reservable_publicamente: data }
+          : profesional
+      ));
+    } catch {
+      setErroresOnline(actual => ({
+        ...actual,
+        [p.id]: "No se pudo confirmar el cambio de reservas online. Podés reintentar."
+      }));
+    } finally {
+      cambiosOnlineEnCurso.current.delete(p.id);
+      setPendientesOnline(actual => ({ ...actual, [p.id]: false }));
+    }
   }
 
   return (
@@ -495,6 +531,32 @@ setMostrarFormulario(true)
             >
               📱 {p.telefono || "-"}
             </div>
+
+            {esDueno && (
+              <div style={{ marginTop: 14, maxWidth: 320 }}>
+                <label style={{ display: "flex", alignItems: "center", gap: 8, fontWeight: 700, color: "#b05080" }}>
+                  <input
+                    type="checkbox"
+                    checked={p.reservable_publicamente === true}
+                    disabled={Boolean(pendientesOnline[p.id])}
+                    onChange={event => cambiarReservasOnline(p, event.target.checked)}
+                    aria-label={`Reservas online de ${p.nombre}`}
+                    aria-describedby={`online-ayuda-${p.id}`}
+                  />
+                  Reservas online
+                </label>
+                <p id={`online-ayuda-${p.id}`} style={{ fontSize: 12, color: "#666", margin: "6px 0" }}>
+                  Permite recibir nuevas reservas desde la agenda pública.
+                </p>
+                {!p.activa && p.reservable_publicamente === true && (
+                  <p style={{ fontSize: 12, color: "#795500", margin: "6px 0" }}>
+                    Las reservas online no estarán disponibles mientras la profesional esté inactiva.
+                  </p>
+                )}
+                {pendientesOnline[p.id] && <p role="status" style={{ fontSize: 12 }}>Guardando reservas online...</p>}
+                {erroresOnline[p.id] && <p role="alert" style={{ fontSize: 12, color: "#c62828" }}>{erroresOnline[p.id]}</p>}
+              </div>
+            )}
 
           </div>
 
