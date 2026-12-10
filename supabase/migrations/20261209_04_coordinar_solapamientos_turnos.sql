@@ -32,7 +32,7 @@ BEGIN
         (
           'x' || pg_catalog.substr(
             pg_catalog.md5(
-              agenda.profesional_id::text
+              p_profesionales[indices.i]::text
               || ':'
               || pg_catalog.to_char(fecha::date, 'YYYY-MM-DD')
             ),
@@ -41,20 +41,19 @@ BEGIN
           )
         )::bit(28)
       )::integer
-    FROM pg_catalog.unnest(
+    FROM pg_catalog.generate_subscripts(
       p_profesionales,
-      p_desde,
-      p_hasta
-    ) AS agenda(profesional_id, desde, hasta)
+      1
+    ) AS indices(i)
     CROSS JOIN LATERAL pg_catalog.generate_series(
-      agenda.desde::timestamp,
-      agenda.hasta::timestamp,
+      p_desde[indices.i]::timestamp,
+      p_hasta[indices.i]::timestamp,
       interval '1 day'
     ) AS fechas(fecha)
-    WHERE agenda.profesional_id IS NOT NULL
-      AND agenda.desde IS NOT NULL
-      AND agenda.hasta IS NOT NULL
-      AND agenda.desde <= agenda.hasta
+    WHERE p_profesionales[indices.i] IS NOT NULL
+      AND p_desde[indices.i] IS NOT NULL
+      AND p_hasta[indices.i] IS NOT NULL
+      AND p_desde[indices.i] <= p_hasta[indices.i]
     ORDER BY 1
   LOOP
     PERFORM pg_catalog.pg_advisory_xact_lock(71002, v_clave);
@@ -383,7 +382,7 @@ BEGIN
           'x' ||
           pg_catalog.substr(
             pg_catalog.md5(
-              c.id::text
+              v_candidatas[indices.i]::text
               || ':'
               || pg_catalog.to_char(
                    f.fecha::date,
@@ -396,9 +395,10 @@ BEGIN
         )::bit(28)
       )::integer AS clave
 
-    FROM pg_catalog.unnest(
-      v_candidatas
-    ) AS c(id)
+    FROM pg_catalog.generate_subscripts(
+      v_candidatas,
+      1
+    ) AS indices(i)
 
     CROSS JOIN LATERAL pg_catalog.generate_series(
       p_fecha::timestamp,
