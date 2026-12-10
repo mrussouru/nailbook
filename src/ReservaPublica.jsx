@@ -4,6 +4,8 @@ import { supabase } from './supabaseClient'
 import { DIAS_SEMANA, MESES, formatDate, parseDate } from './helpers'
 import CampoTelefono from "./components/CampoTelefono";
 import { normalizarTelefono } from "./utils/telefonos";
+import cabelloTamy from "./assets/publico/cabello-tamy.jpg";
+import unasPestanas from "./assets/publico/unas-pestanas.png";
 
 // Completar únicamente cuando exista el número oficial confirmado de Tamy.
 const WHATSAPP_TAMY_URL = '';
@@ -539,21 +541,16 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
         <img src={logo} alt="Tamy Ayelén" style={{ width:150, margin:'12px auto 8px' }} />
         <p style={heroKicker}>Belleza, detalle y atención pensada para vos</p>
         <h1 style={heroTitle}>Elegí cómo querés vivir tu próxima visita</h1>
-        <p style={heroText}>
-          Encontrá el camino ideal: asesoramiento personalizado para tu cabello
-          o una reserva online para uñas y pestañas.
-        </p>
       </div>
 
       <div style={opcionesGrid}>
         <section style={{ ...opcionCard, ...tarjetaCabello }}>
           <div style={tarjetaOverlay} />
           <div style={tarjetaContenido}>
-            <div style={opcionEtiquetaClaro}>EXPERIENCIA PERSONALIZADA</div>
             <h2 style={opcionTituloClaro}>Cabello con Tamy</h2>
             <p style={opcionTextoClaro}>
-              Hablemos de tu idea, tu estilo y lo que querés lograr. Los servicios
-              de cabello se coordinan de forma personalizada.
+              Cortes, color, tratamientos y más. Coordinamos tu visita de forma
+              personalizada.
             </p>
             <button type="button" onClick={onWhatsapp} style={botonImagenClaro}>
               Consultar por WhatsApp <span aria-hidden="true">↗</span>
@@ -570,11 +567,9 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
         <section style={{ ...opcionCard, ...tarjetaUnas }}>
           <div style={tarjetaOverlay} />
           <div style={tarjetaContenido}>
-            <div style={opcionEtiquetaClaro}>AGENDA ONLINE</div>
             <h2 style={opcionTituloClaro}>Uñas &amp; Pestañas</h2>
             <p style={opcionTextoClaro}>
-              Elegí tu servicio, consultá horarios reales y dejá tu solicitud de
-              reserva en pocos pasos.
+              Manicura, esmaltado, diseño, extensiones y servicio de pestañas.
             </p>
             <button type="button" onClick={onReservar} style={botonImagenClaro}>
               Reservar online <span aria-hidden="true">→</span>
@@ -609,14 +604,12 @@ const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, 
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
 const heroKicker = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.8, margin:'0 0 12px', textTransform:'uppercase' }
 const heroTitle = { color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(29px, 5vw, 46px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500, letterSpacing:'-.02em' }
-const heroText = { color:'#725f65', fontSize:15, lineHeight:1.65, maxWidth:560, margin:'0 auto 34px' }
 const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap:18, position:'relative' }
-const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'30px 26px', minHeight:390, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f', backgroundSize:'cover' }
-const tarjetaCabello = { backgroundImage:'linear-gradient(145deg, rgba(53, 26, 30, .22), rgba(77, 28, 48, .92)), linear-gradient(120deg, #d8bda9 0%, #99736a 44%, #6e354b 100%)' }
-const tarjetaUnas = { backgroundImage:'linear-gradient(145deg, rgba(62, 30, 39, .16), rgba(77, 27, 49, .88)), linear-gradient(120deg, #d8c6b4 0%, #b58e83 46%, #74374e 100%)' }
+const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'26px 24px', minHeight:320, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f', backgroundSize:'cover', backgroundRepeat:'no-repeat' }
+const tarjetaCabello = { backgroundImage:`linear-gradient(90deg, rgba(77, 24, 45, .94) 0%, rgba(102, 37, 59, .72) 34%, rgba(105, 51, 64, .20) 74%, rgba(105, 51, 64, .02) 100%), linear-gradient(0deg, rgba(48, 18, 29, .56) 0%, rgba(48, 18, 29, 0) 62%), url(${cabelloTamy})`, backgroundPosition:'center 38%' }
+const tarjetaUnas = { backgroundImage:`linear-gradient(90deg, rgba(77, 24, 45, .94) 0%, rgba(102, 37, 59, .70) 34%, rgba(105, 51, 64, .18) 74%, rgba(105, 51, 64, .02) 100%), linear-gradient(0deg, rgba(48, 18, 29, .56) 0%, rgba(48, 18, 29, 0) 62%), url(${unasPestanas})`, backgroundPosition:'center 42%' }
 const tarjetaOverlay = { position:'absolute', inset:0, zIndex:-1, background:'linear-gradient(180deg, rgba(255,255,255,.08), transparent 38%, rgba(35,15,24,.18))' }
 const tarjetaContenido = { position:'relative', zIndex:1, marginTop:'auto', maxWidth:360 }
-const opcionEtiquetaClaro = { color:'#f8e7df', fontSize:10, fontWeight:800, letterSpacing:1.5, marginBottom:9 }
 const opcionTituloClaro = { color:'#fffaf6', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 4vw, 34px)', fontWeight:500, lineHeight:1.08, margin:'0 0 11px' }
 const opcionTextoClaro = { color:'#fff4ef', fontSize:14, lineHeight:1.6, margin:'0 0 22px', maxWidth:330 }
 const botonImagenClaro = { border:'1px solid rgba(255,255,255,.68)', borderRadius:999, padding:'12px 17px', background:'rgba(255,255,255,.94)', color:'#702f48', fontWeight:800, fontSize:14, cursor:'pointer' }
