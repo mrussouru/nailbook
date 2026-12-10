@@ -347,7 +347,11 @@ const precioTurno = servicioSeleccionado?.precio ?? null;
   
 
   async function cambiarEstado(id, estado) {
-    await supabase.from('turnos').update({ estado }).eq('id', id)
+    const { error } = await supabase.from('turnos').update({ estado }).eq('id', id)
+    if (error) {
+      alert('No se pudo cambiar el estado del turno: ' + error.message)
+      return
+    }
     setTurnos(turnos.map(t => t.id === id ? { ...t, estado } : t))
     if (turnoSeleccionado?.id === id) setTurnoSeleccionado({ ...turnoSeleccionado, estado })
   }
