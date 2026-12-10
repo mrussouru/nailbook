@@ -82,7 +82,7 @@ export default function ReservaPublica() {
   }), [cliente, telefono, servicioId, fecha, hora, profesionalId, nota]);
 
   useEffect(() => {
-    if (solicitudActiva.current && solicitudActiva.current.firma !== firmaReserva()) {
+    if (solicitudActiva.current && solicitudActiva.current.firmaBase !== firmaReserva()) {
       solicitudActiva.current = null;
     }
   }, [firmaReserva]);
@@ -178,12 +178,20 @@ export default function ReservaPublica() {
     }
     const profesionalAsignada = horarioSeleccionado.profesionales[0];
 
-    const firma = firmaReserva();
-    if (!solicitudActiva.current || solicitudActiva.current.firma !== firma) {
+    const firmaBase = firmaReserva();
+    const firmaIntento = JSON.stringify({
+      base: firmaBase,
+      profesionalReserva: profesionalAsignada
+    });
+    if (
+      !solicitudActiva.current
+      || solicitudActiva.current.firma !== firmaIntento
+    ) {
       const uuid = globalThis.crypto?.randomUUID?.();
       solicitudActiva.current = {
         id: uuid || `00000000-0000-4000-8000-${Date.now().toString(16).padStart(12, '0').slice(-12)}`,
-        firma
+        firmaBase,
+        firma: firmaIntento
       };
     }
 
@@ -203,22 +211,36 @@ export default function ReservaPublica() {
 
       if (err) {
         const mensaje = String(err.message || '').toLowerCase();
-        if (mensaje.includes('horario') && mensaje.includes('disponible')) {
+        const codigo = String(err.code || '').toUpperCase();
+        const rechazoConfirmado = codigo === 'P1001';
+        const conflictoDisponibilidad = mensaje.includes('horario') && mensaje.includes('disponible');
+        const datosDisponibilidadObsoletos = conflictoDisponibilidad
+          || mensaje.includes('profesional')
+          || mensaje.includes('servicio')
+          || mensaje.includes('fecha')
+          || mensaje.includes('hora');
+
+        if (rechazoConfirmado && datosDisponibilidadObsoletos) {
           solicitudActiva.current = null;
-          setError('Ese horario ya no está disponible. Actualizamos la disponibilidad; elegí otro horario.')
+          setError(conflictoDisponibilidad
+            ? 'Ese horario ya no está disponible. Actualizamos la disponibilidad; elegí otro horario.'
+            : 'La disponibilidad cambió. Actualizamos los horarios; elegí uno nuevo.')
           setHora('')
           setDisponibilidadHoraria([])
           setCargandoDisponibilidad(true)
           setVersionDisponibilidad(version => version + 1)
+        } else if (rechazoConfirmado) {
+          solicitudActiva.current = null;
+          setError('No se pudo confirmar la reserva. Revisá los datos e intentá nuevamente.')
         } else {
-          setError('No se pudo confirmar la reserva. Podés reintentar sin cambiar los datos.')
+          setError('No pudimos confirmar el resultado de la reserva. Podés reintentar sin cambiar los datos.')
         }
         return
       }
 
       const resultados = Array.isArray(data) ? data : (data ? [data] : []);
       if (resultados.length !== 1 || !resultados[0]?.reserva_id || resultados[0].estado !== 'pendiente') {
-        setError('No se pudo confirmar la reserva. Podés reintentar sin cambiar los datos.')
+        setError('No pudimos confirmar el resultado de la reserva. Podés reintentar sin cambiar los datos.')
         return
       }
 
@@ -226,7 +248,7 @@ export default function ReservaPublica() {
       solicitudActiva.current = null;
       setEnviado(true)
     } catch {
-      setError('No se pudo confirmar la reserva. Podés reintentar sin cambiar los datos.')
+      setError('No pudimos confirmar el resultado de la reserva. Podés reintentar sin cambiar los datos.')
     } finally {
       guardadoEnCurso.current = false;
       setCargando(false)
