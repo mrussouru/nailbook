@@ -5,6 +5,9 @@ import { DIAS_SEMANA, MESES, formatDate, parseDate } from './helpers'
 import CampoTelefono from "./components/CampoTelefono";
 import { normalizarTelefono } from "./utils/telefonos";
 
+// Completar únicamente cuando exista el número oficial confirmado de Tamy.
+const WHATSAPP_TAMY_URL = '';
+
 export default function ReservaPublica() {
   const [servicios, setServicios] = useState([])
   const [profesionales, setProfesionales] = useState([]);
@@ -24,6 +27,8 @@ export default function ReservaPublica() {
   const [cargandoCatalogo, setCargandoCatalogo] = useState(true)
   const [catalogoError, setCatalogoError] = useState('')
   const [versionCatalogo, setVersionCatalogo] = useState(0)
+  const [vista, setVista] = useState('inicio')
+  const [avisoWhatsapp, setAvisoWhatsapp] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [error, setError] = useState('')
   const [relacionesServicios, setRelacionesServicios] = useState([]);
@@ -121,6 +126,13 @@ export default function ReservaPublica() {
       profesionales.some(
         profesional => profesional.id === relacion.profesional_id
       )
+    )
+  );
+
+  const profesionalesDisponibles = profesionales.filter(profesional =>
+    relacionesServicios.some(relacion =>
+      relacion.servicio_id === servicioId &&
+      relacion.profesional_id === profesional.id
     )
   );
 
@@ -324,6 +336,25 @@ export default function ReservaPublica() {
     )
   }
 
+  if (vista === 'inicio') {
+    return (
+      <InicioPublico
+        avisoWhatsapp={avisoWhatsapp}
+        onWhatsapp={() => {
+          if (WHATSAPP_TAMY_URL) {
+            window.open(WHATSAPP_TAMY_URL, '_blank', 'noopener,noreferrer')
+          } else {
+            setAvisoWhatsapp(true)
+          }
+        }}
+        onReservar={() => {
+          setAvisoWhatsapp(false)
+          setVista('reserva')
+        }}
+      />
+    )
+  }
+
   if (cargandoCatalogo || catalogoError || serviciosDisponibles.length === 0) {
     return (
       <Contenedor>
@@ -350,6 +381,13 @@ export default function ReservaPublica() {
 
         return (
           <Contenedor>
+            <button
+              type="button"
+              onClick={() => setVista('inicio')}
+              style={btnVolver}
+            >
+              ← Volver a opciones
+            </button>
             <div style={{ textAlign:'center', marginBottom: 20 }}>
             <img
         src={logo}
@@ -366,7 +404,7 @@ export default function ReservaPublica() {
 
       {/* Servicio */}
       <Campo label="Servicio *">
-        <select value={servicioId} onChange={e => { setServicioId(e.target.value); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }} style={inputStyle}>
+        <select value={servicioId} onChange={e => { setServicioId(e.target.value); setProfesionalId(''); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }} style={inputStyle}>
         {serviciosDisponibles.map(s => (
   <option key={s.id} value={s.id}>
     {s.nombre} · {s.duracion} min · ${Number(s.precio).toLocaleString('es-AR')}
@@ -390,7 +428,7 @@ export default function ReservaPublica() {
               ✨ Asignación automática (recomendado)
             </option>
 
-            {profesionales.map(p => (
+            {profesionalesDisponibles.map(p => (
               <option key={p.id} value={p.id}>
                 {p.nombre}
               </option>
@@ -494,10 +532,64 @@ export default function ReservaPublica() {
   )
 }
 
-function Contenedor({ children }) {
+function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
   return (
-    <div style={{ minHeight:'100vh', background:'#fdf6f8', fontFamily:"'Segoe UI', sans-serif", display:'flex', justifyContent:'center', padding:'24px 16px' }}>
-      <div style={{ width:'100%', maxWidth:420, background:'#fff', borderRadius:20, border:'2px solid #f0d9e8', padding:24, height:'fit-content' }}>
+    <Contenedor amplio>
+      <div style={heroGlow} />
+      <div style={{ position:'relative', textAlign:'center' }}>
+        <div style={marca}>TAMY AYELÉN</div>
+        <img src={logo} alt="Tamy Ayelén" style={{ width:150, margin:'12px auto 8px' }} />
+        <p style={heroKicker}>Belleza, detalle y atención pensada para vos</p>
+        <h1 style={heroTitle}>Elegí cómo querés vivir tu próxima visita</h1>
+        <p style={heroText}>
+          Encontrá el camino ideal: asesoramiento personalizado para tu cabello
+          o una reserva online para uñas y pestañas.
+        </p>
+      </div>
+
+      <div style={opcionesGrid}>
+        <section style={{ ...opcionCard, background:'#fffafc' }}>
+          <div style={opcionIcono}>✦</div>
+          <div style={opcionEtiqueta}>EXPERIENCIA PERSONALIZADA</div>
+          <h2 style={opcionTitulo}>Cabello con Tamy</h2>
+          <p style={opcionTexto}>
+            Hablemos de tu idea, tu estilo y lo que querés lograr. Los servicios
+            de cabello se coordinan de forma personalizada.
+          </p>
+          <button type="button" onClick={onWhatsapp} style={botonSecundario}>
+            Consultar por WhatsApp <span aria-hidden="true">↗</span>
+          </button>
+          {avisoWhatsapp && (
+            <p style={avisoContacto}>
+              Estamos preparando el contacto directo de Tamy. Por ahora, la
+              consulta por WhatsApp estará disponible próximamente.
+            </p>
+          )}
+        </section>
+
+        <section style={{ ...opcionCard, background:'#b05080', color:'#fff' }}>
+          <div style={{ ...opcionIcono, background:'rgba(255,255,255,.16)', color:'#fff' }}>♡</div>
+          <div style={{ ...opcionEtiqueta, color:'#f9dce9' }}>AGENDA ONLINE</div>
+          <h2 style={{ ...opcionTitulo, color:'#fff' }}>Uñas &amp; Pestañas</h2>
+          <p style={{ ...opcionTexto, color:'#fcecf3' }}>
+            Elegí tu servicio, consultá horarios reales y dejá tu solicitud de
+            reserva en pocos pasos.
+          </p>
+          <button type="button" onClick={onReservar} style={botonPrincipal}>
+            Reservar online <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      </div>
+
+      <p style={heroFooter}>Tamy Ayelén · NailBook</p>
+    </Contenedor>
+  )
+}
+
+function Contenedor({ children, amplio = false }) {
+  return (
+    <div style={{ minHeight:'100vh', background:'linear-gradient(145deg, #fff8fb 0%, #fdf6f8 48%, #f9edf4 100%)', fontFamily:"'Segoe UI', sans-serif", display:'flex', justifyContent:'center', alignItems: amplio ? 'center' : 'flex-start', padding: amplio ? '28px 16px' : '24px 16px' }}>
+      <div style={{ position:'relative', overflow:'hidden', width:'100%', maxWidth: amplio ? 860 : 520, background:'#fff', borderRadius:28, border:'1px solid #f1dce7', padding: amplio ? '42px clamp(18px, 5vw, 56px)' : 24, boxShadow:'0 18px 55px rgba(139, 63, 99, .10)', height:'fit-content' }}>
         {children}
       </div>
     </div>
@@ -514,3 +606,19 @@ function Campo({ label, children }) {
 
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
+const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
+const heroGlow = { position:'absolute', width:260, height:260, borderRadius:'50%', background:'rgba(244, 190, 213, .18)', filter:'blur(4px)', top:-150, right:-100 }
+const marca = { color:'#b05080', fontSize:11, letterSpacing:4, fontWeight:800 }
+const heroKicker = { color:'#b05080', fontSize:12, fontWeight:700, letterSpacing:1.4, margin:'0 0 12px', textTransform:'uppercase' }
+const heroTitle = { color:'#3a2630', fontFamily:'Georgia, serif', fontSize:'clamp(28px, 5vw, 44px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500 }
+const heroText = { color:'#76646d', fontSize:15, lineHeight:1.65, maxWidth:560, margin:'0 auto 34px' }
+const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16, position:'relative' }
+const opcionCard = { borderRadius:22, padding:'26px 24px', minHeight:270, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box' }
+const opcionIcono = { width:38, height:38, borderRadius:'50%', background:'#f8e1eb', color:'#b05080', display:'flex', alignItems:'center', justifyContent:'center', fontSize:21, marginBottom:18 }
+const opcionEtiqueta = { color:'#b05080', fontSize:10, fontWeight:800, letterSpacing:1.4, marginBottom:8 }
+const opcionTitulo = { color:'#3a2630', fontFamily:'Georgia, serif', fontSize:26, fontWeight:500, margin:'0 0 10px' }
+const opcionTexto = { color:'#765f69', fontSize:14, lineHeight:1.6, margin:'0 0 22px', maxWidth:330 }
+const botonPrincipal = { marginTop:'auto', border:'none', borderRadius:999, padding:'12px 18px', background:'#fff', color:'#a04472', fontWeight:800, fontSize:14, cursor:'pointer' }
+const botonSecundario = { marginTop:'auto', border:'1px solid #d998b5', borderRadius:999, padding:'11px 17px', background:'#fff', color:'#a04472', fontWeight:800, fontSize:14, cursor:'pointer' }
+const avisoContacto = { color:'#9b6078', fontSize:12, lineHeight:1.5, margin:'14px 0 0' }
+const heroFooter = { color:'#a98c99', fontSize:11, letterSpacing:1, textAlign:'center', margin:'26px 0 0' }
