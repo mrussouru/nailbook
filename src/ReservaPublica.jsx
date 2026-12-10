@@ -119,9 +119,7 @@ export default function ReservaPublica() {
     relacionesServicios.some(relacion =>
       relacion.servicio_id === servicio.id &&
       profesionales.some(
-        profesional =>
-          profesional.id === relacion.profesional_id &&
-          profesional.activa
+        profesional => profesional.id === relacion.profesional_id
       )
     )
   );
