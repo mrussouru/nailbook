@@ -106,8 +106,8 @@ BEGIN
   )
   INTO v_definicion;
 
-  IF pg_catalog.position(v_anterior_fecha IN v_definicion) = 0
-     OR pg_catalog.position(v_anterior_from IN v_definicion) = 0
+  IF pg_catalog.strpos(v_definicion, v_anterior_fecha) = 0
+     OR pg_catalog.strpos(v_definicion, v_anterior_from) = 0
   THEN
     RAISE EXCEPTION USING
       ERRCODE = 'P1001',
