@@ -1,9 +1,7 @@
 import logo from './assets/logo.png'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from './supabaseClient'
-import { HORARIOS, DIAS_SEMANA, MESES, formatDate, parseDate, seSuperponeConOcupados } from './helpers'
-import { obtenerDisponibilidadHoraria } from "./motores/MDI/disponibilidadHoraria";
-import { useMemo } from "react";
+import { DIAS_SEMANA, MESES, formatDate, parseDate } from './helpers'
 import CampoTelefono from "./components/CampoTelefono";
 import { normalizarTelefono } from "./utils/telefonos";
 
@@ -15,7 +13,9 @@ export default function ReservaPublica() {
   const [fecha, setFecha] = useState(formatDate(new Date()))
   const [servicioId, setServicioId] = useState('')
   const [hora, setHora] = useState('')
-  const [ocupados, setOcupados] = useState([])
+  const [disponibilidadHoraria, setDisponibilidadHoraria] = useState([])
+  const [cargandoDisponibilidad, setCargandoDisponibilidad] = useState(false)
+  const [versionDisponibilidad, setVersionDisponibilidad] = useState(0)
   const [cliente, setCliente] = useState('')
   const [telefono, setTelefono] = useState('')
   const [paisTelefono, setPaisTelefono] = useState('UY')
@@ -26,12 +26,13 @@ export default function ReservaPublica() {
   const [relacionesServicios, setRelacionesServicios] = useState([]);
   const guardadoEnCurso = useRef(false);
   const solicitudActiva = useRef(null);
+  const disponibilidadRequest = useRef(0);
   
 
   const hoy = formatDate(new Date())
 
   useEffect(() => {
-    supabase.from('servicios').select('*').eq('activo', true).order('orden')
+    supabase.from('servicios').select('id,nombre,duracion,precio,activo,orden').eq('activo', true).order('orden')
       .then(({ data }) => {
         setServicios(data || [])
         if (data && data[0]) setServicioId(data[0].id)
@@ -40,8 +41,9 @@ export default function ReservaPublica() {
     // NUEVO ↓↓↓
     supabase
       .from('profesionales')
-      .select('*')
+      .select('id,nombre,activa,reservable_publicamente')
       .eq('activa', true)
+      .eq('reservable_publicamente', true)
       .order('nombre')
       .then(({ data }) => {
         setProfesionales(data || [])
@@ -49,19 +51,12 @@ export default function ReservaPublica() {
 
           supabase
       .from("profesionales_servicios")
-      .select("*")
+      .select("profesional_id,servicio_id")
       .then(({ data }) => {
         setRelacionesServicios(data || []);
       });
 
   }, [])
-
-  const cargarOcupados = useCallback(async (f) => {
-    const { data, error } = await supabase.rpc('horarios_ocupados', { fecha_consulta: f })
-    if (!error) setOcupados(data || [])
-  }, [])
-
-  useEffect(() => { cargarOcupados(fecha) }, [fecha, cargarOcupados])
 
   const servicioInfo = servicios.find(s => s.id === servicioId)
 
@@ -75,17 +70,6 @@ export default function ReservaPublica() {
       )
     )
   );
-
-  const turnosPublicos = useMemo(() => {
-    return ocupados.map((ocupado, index) => ({
-      id: `ocupado-${index}`,
-      fecha,
-      hora: ocupado.hora,
-      estado: "pendiente",
-      profesional_id: ocupado.profesional_id,
-      servicio: ocupado.servicio_id
-    }));
-  }, [ocupados, fecha]);
 
   const firmaReserva = useCallback(() => JSON.stringify({
     cliente: cliente.trim(),
@@ -103,46 +87,56 @@ export default function ReservaPublica() {
     }
   }, [firmaReserva]);
 
-  const disponibilidadHoraria = useMemo(() => {
+  useEffect(() => {
+    const requestId = ++disponibilidadRequest.current;
+    setHora('');
+    setDisponibilidadHoraria([]);
 
-    if (
-      !fecha ||
-      !servicioId ||
-      servicios.length === 0 ||
-      profesionales.length === 0
-    ) {
-      return [];
+    if (!fecha || !servicioId) {
+      setCargandoDisponibilidad(false);
+      return;
     }
-  
-    return obtenerDisponibilidadHoraria({
-  
-      fecha,
-  
-      servicioId,
-  
-      profesionalId,
-  
-      horarios: HORARIOS,
-  
-      profesionales,
-  
-      relaciones: relacionesServicios,
-  
-      turnos: turnosPublicos,
-  
-      servicios
-  
+
+    setCargandoDisponibilidad(true);
+
+    supabase.rpc('disponibilidad_publica', {
+      p_servicio: servicioId,
+      p_fecha: fecha,
+      p_profesional_id: profesionalId || null
+    }).then(({ data, error: disponibilidadError }) => {
+      if (requestId !== disponibilidadRequest.current) return;
+
+      if (disponibilidadError) {
+        setError('No se pudo consultar la disponibilidad. Podés reintentar.');
+        return;
+      }
+
+      const porHora = new Map();
+      for (const fila of Array.isArray(data) ? data : []) {
+        if (!fila?.hora || !fila?.profesional_id) continue;
+        const horaFila = String(fila.hora).slice(0, 5);
+        const profesionalesDeHora = porHora.get(horaFila) || [];
+        if (!profesionalesDeHora.includes(fila.profesional_id)) {
+          profesionalesDeHora.push(fila.profesional_id);
+        }
+        porHora.set(horaFila, profesionalesDeHora.sort());
+      }
+
+      setDisponibilidadHoraria(Array.from(porHora, ([hora, profesionalesDeHora]) => ({
+        hora,
+        disponible: true,
+        profesionales: profesionalesDeHora
+      })).sort((a, b) => a.hora.localeCompare(b.hora)));
+    }).catch(() => {
+      if (requestId === disponibilidadRequest.current) {
+        setError('No se pudo consultar la disponibilidad. Podés reintentar.');
+      }
+    }).finally(() => {
+      if (requestId === disponibilidadRequest.current) {
+        setCargandoDisponibilidad(false);
+      }
     });
-  
-  }, [
-    fecha,
-    servicioId,
-    profesionalId,
-    profesionales,
-    relacionesServicios,
-    turnosPublicos,
-    servicios
-  ]);
+  }, [fecha, servicioId, profesionalId, versionDisponibilidad]);
 
   function getDiasDelMes(mes) {
     const año = mes.getFullYear(), m = mes.getMonth()
@@ -151,11 +145,6 @@ export default function ReservaPublica() {
     for (let i=0; i<primero.getDay(); i++) dias.push(null)
     for (let d=1; d<=ultimo.getDate(); d++) dias.push(new Date(año, m, d))
     return dias
-  }
-
-  function horaOcupada(h) {
-    if (!servicioInfo) return false
-    return seSuperponeConOcupados(h, servicioInfo.duracion, ocupados)
   }
 
   async function confirmarReserva() {
@@ -172,19 +161,22 @@ export default function ReservaPublica() {
         : 'Ingresá un teléfono válido con código de país.')
       return
     }
-    const horarioSeleccionado = disponibilidadHoraria.find(
-      h => h.hora === hora
-    );
+    if (cargandoDisponibilidad) {
+      setError('Esperá a que termine la consulta de disponibilidad.')
+      return
+    }
+
+    const horarioSeleccionado = disponibilidadHoraria.find(h => h.hora === hora);
 
  
-    if (!horarioSeleccionado?.disponible) {
+    if (!horarioSeleccionado?.disponible || horarioSeleccionado.profesionales.length === 0) {
     
       setError("Ese horario ya no está disponible.");
     
       return;
     
     }
-    const profesionalAsignada = horarioSeleccionado.profesional;
+    const profesionalAsignada = horarioSeleccionado.profesionales[0];
 
     const firma = firmaReserva();
     if (!solicitudActiva.current || solicitudActiva.current.firma !== firma) {
@@ -205,7 +197,7 @@ export default function ReservaPublica() {
         p_servicio: servicioId,
         p_fecha: fecha,
         p_hora: hora,
-        p_profesional_id: profesionalAsignada?.id || null,
+        p_profesional_id: profesionalAsignada || null,
         p_nota: nota.trim()
       });
 
@@ -214,7 +206,10 @@ export default function ReservaPublica() {
         if (mensaje.includes('horario') && mensaje.includes('disponible')) {
           solicitudActiva.current = null;
           setError('Ese horario ya no está disponible. Actualizamos la disponibilidad; elegí otro horario.')
-          await cargarOcupados(fecha)
+          setHora('')
+          setDisponibilidadHoraria([])
+          setCargandoDisponibilidad(true)
+          setVersionDisponibilidad(version => version + 1)
         } else {
           setError('No se pudo confirmar la reserva. Podés reintentar sin cambiar los datos.')
         }
@@ -272,7 +267,7 @@ export default function ReservaPublica() {
 
       {/* Servicio */}
       <Campo label="Servicio *">
-        <select value={servicioId} onChange={e => { setServicioId(e.target.value); setHora('') }} style={inputStyle}>
+        <select value={servicioId} onChange={e => { setServicioId(e.target.value); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }} style={inputStyle}>
         {serviciosDisponibles.map(s => (
   <option key={s.id} value={s.id}>
     {s.nombre} · {s.duracion} min · ${Number(s.precio).toLocaleString('es-AR')}
@@ -286,6 +281,9 @@ export default function ReservaPublica() {
             onChange={e => {
               setProfesionalId(e.target.value);
               setHora("");
+              setDisponibilidadHoraria([]);
+              setCargandoDisponibilidad(true);
+              setError('');
             }}
             style={inputStyle}
           >
@@ -318,7 +316,7 @@ export default function ReservaPublica() {
             const pasado = fStr < hoy
             const sel = fStr === fecha
             return (
-              <button key={i} disabled={pasado} onClick={() => { setFecha(fStr); setHora('') }}
+              <button key={i} disabled={pasado} onClick={() => { setFecha(fStr); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }}
                 style={{ padding:'6px 0', borderRadius:8, border:'none', cursor: pasado ? 'default':'pointer',
                   background: sel ? '#b05080' : pasado ? '#f5f5f5' : '#fdf6f8',
                   color: sel ? '#fff' : pasado ? '#ccc' : '#2d1f27', fontWeight:600, fontSize:13 }}>
@@ -331,77 +329,36 @@ export default function ReservaPublica() {
 
       {/* Horarios */}
       <Campo label="Horario *">
-        <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-        {disponibilidadHoraria.map(item => {
-
-const sel = hora === item.hora;
-
-return (
-
-  <button
-    key={item.hora}
-    disabled={!item.disponible}
-    onClick={() => {
-
-      if (!item.disponible) return;
-
-      setHora(item.hora);
-
-    }}
-    title={item.disponible ? "" : item.motivo}
-    style={{
-
-      padding:'7px 11px',
-
-      borderRadius:10,
-
-      border:
-        '2px solid ' +
-        (!item.disponible
-          ? '#eee'
-          : sel
-          ? '#b05080'
-          : '#f0d9e8'),
-
-      background:
-        !item.disponible
-          ? '#f5f5f5'
-          : sel
-          ? '#b05080'
-          : '#fff',
-
-      color:
-        !item.disponible
-          ? '#ccc'
-          : sel
-          ? '#fff'
-          : '#2d1f27',
-
-      fontWeight:600,
-
-      fontSize:13,
-
-      cursor:
-        !item.disponible
-          ? 'not-allowed'
-          : 'pointer',
-
-      textDecoration:
-        !item.disponible
-          ? 'line-through'
-          : 'none'
-
-    }}
-  >
-
-    {item.hora}
-
-  </button>
-
-);
-
-})}
-        </div>
+        {cargandoDisponibilidad ? (
+          <div style={{ color:'#888', fontSize:13 }}>Consultando disponibilidad...</div>
+        ) : disponibilidadHoraria.length === 0 ? (
+          <div style={{ color:'#888', fontSize:13 }}>No hay horarios disponibles para esta selección.</div>
+        ) : (
+          <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+            {disponibilidadHoraria.map(item => {
+              const sel = hora === item.hora;
+              return (
+                <button
+                  key={item.hora}
+                  onClick={() => setHora(item.hora)}
+                  title="Horario disponible"
+                  style={{
+                    padding:'7px 11px',
+                    borderRadius:10,
+                    border: sel ? '2px solid #b05080' : '2px solid #f0d9e8',
+                    background: sel ? '#b05080' : '#fff',
+                    color: sel ? '#fff' : '#2d1f27',
+                    fontWeight:600,
+                    fontSize:13,
+                    cursor:'pointer'
+                  }}
+                >
+                  {item.hora}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </Campo>
 
       <Campo label="Tu nombre *">
