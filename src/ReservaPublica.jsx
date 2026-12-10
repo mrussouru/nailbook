@@ -535,9 +535,7 @@ export default function ReservaPublica() {
 function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
   return (
     <Contenedor amplio>
-      <div style={heroGlow} />
       <div style={{ position:'relative', textAlign:'center' }}>
-        <div style={marca}>TAMY AYELÉN</div>
         <img src={logo} alt="Tamy Ayelén" style={{ width:150, margin:'12px auto 8px' }} />
         <p style={heroKicker}>Belleza, detalle y atención pensada para vos</p>
         <h1 style={heroTitle}>Elegí cómo querés vivir tu próxima visita</h1>
@@ -548,40 +546,42 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
       </div>
 
       <div style={opcionesGrid}>
-        <section style={{ ...opcionCard, background:'#fffafc' }}>
-          <div style={opcionIcono}>✦</div>
-          <div style={opcionEtiqueta}>EXPERIENCIA PERSONALIZADA</div>
-          <h2 style={opcionTitulo}>Cabello con Tamy</h2>
-          <p style={opcionTexto}>
-            Hablemos de tu idea, tu estilo y lo que querés lograr. Los servicios
-            de cabello se coordinan de forma personalizada.
-          </p>
-          <button type="button" onClick={onWhatsapp} style={botonSecundario}>
-            Consultar por WhatsApp <span aria-hidden="true">↗</span>
-          </button>
-          {avisoWhatsapp && (
-            <p style={avisoContacto}>
-              Estamos preparando el contacto directo de Tamy. Por ahora, la
-              consulta por WhatsApp estará disponible próximamente.
+        <section style={{ ...opcionCard, ...tarjetaCabello }}>
+          <div style={tarjetaOverlay} />
+          <div style={tarjetaContenido}>
+            <div style={opcionEtiquetaClaro}>EXPERIENCIA PERSONALIZADA</div>
+            <h2 style={opcionTituloClaro}>Cabello con Tamy</h2>
+            <p style={opcionTextoClaro}>
+              Hablemos de tu idea, tu estilo y lo que querés lograr. Los servicios
+              de cabello se coordinan de forma personalizada.
             </p>
-          )}
+            <button type="button" onClick={onWhatsapp} style={botonImagenClaro}>
+              Consultar por WhatsApp <span aria-hidden="true">↗</span>
+            </button>
+            {avisoWhatsapp && (
+              <p style={avisoContactoClaro}>
+                Estamos preparando el contacto directo de Tamy. Por ahora, la
+                consulta por WhatsApp estará disponible próximamente.
+              </p>
+            )}
+          </div>
         </section>
 
-        <section style={{ ...opcionCard, background:'#b05080', color:'#fff' }}>
-          <div style={{ ...opcionIcono, background:'rgba(255,255,255,.16)', color:'#fff' }}>♡</div>
-          <div style={{ ...opcionEtiqueta, color:'#f9dce9' }}>AGENDA ONLINE</div>
-          <h2 style={{ ...opcionTitulo, color:'#fff' }}>Uñas &amp; Pestañas</h2>
-          <p style={{ ...opcionTexto, color:'#fcecf3' }}>
-            Elegí tu servicio, consultá horarios reales y dejá tu solicitud de
-            reserva en pocos pasos.
-          </p>
-          <button type="button" onClick={onReservar} style={botonPrincipal}>
-            Reservar online <span aria-hidden="true">→</span>
-          </button>
+        <section style={{ ...opcionCard, ...tarjetaUnas }}>
+          <div style={tarjetaOverlay} />
+          <div style={tarjetaContenido}>
+            <div style={opcionEtiquetaClaro}>AGENDA ONLINE</div>
+            <h2 style={opcionTituloClaro}>Uñas &amp; Pestañas</h2>
+            <p style={opcionTextoClaro}>
+              Elegí tu servicio, consultá horarios reales y dejá tu solicitud de
+              reserva en pocos pasos.
+            </p>
+            <button type="button" onClick={onReservar} style={botonImagenClaro}>
+              Reservar online <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </section>
       </div>
-
-      <p style={heroFooter}>Tamy Ayelén · NailBook</p>
     </Contenedor>
   )
 }
@@ -607,18 +607,17 @@ function Campo({ label, children }) {
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
-const heroGlow = { position:'absolute', width:260, height:260, borderRadius:'50%', background:'rgba(244, 190, 213, .18)', filter:'blur(4px)', top:-150, right:-100 }
-const marca = { color:'#b05080', fontSize:11, letterSpacing:4, fontWeight:800 }
-const heroKicker = { color:'#b05080', fontSize:12, fontWeight:700, letterSpacing:1.4, margin:'0 0 12px', textTransform:'uppercase' }
-const heroTitle = { color:'#3a2630', fontFamily:'Georgia, serif', fontSize:'clamp(28px, 5vw, 44px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500 }
-const heroText = { color:'#76646d', fontSize:15, lineHeight:1.65, maxWidth:560, margin:'0 auto 34px' }
-const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap:16, position:'relative' }
-const opcionCard = { borderRadius:22, padding:'26px 24px', minHeight:270, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box' }
-const opcionIcono = { width:38, height:38, borderRadius:'50%', background:'#f8e1eb', color:'#b05080', display:'flex', alignItems:'center', justifyContent:'center', fontSize:21, marginBottom:18 }
-const opcionEtiqueta = { color:'#b05080', fontSize:10, fontWeight:800, letterSpacing:1.4, marginBottom:8 }
-const opcionTitulo = { color:'#3a2630', fontFamily:'Georgia, serif', fontSize:26, fontWeight:500, margin:'0 0 10px' }
-const opcionTexto = { color:'#765f69', fontSize:14, lineHeight:1.6, margin:'0 0 22px', maxWidth:330 }
-const botonPrincipal = { marginTop:'auto', border:'none', borderRadius:999, padding:'12px 18px', background:'#fff', color:'#a04472', fontWeight:800, fontSize:14, cursor:'pointer' }
-const botonSecundario = { marginTop:'auto', border:'1px solid #d998b5', borderRadius:999, padding:'11px 17px', background:'#fff', color:'#a04472', fontWeight:800, fontSize:14, cursor:'pointer' }
-const avisoContacto = { color:'#9b6078', fontSize:12, lineHeight:1.5, margin:'14px 0 0' }
-const heroFooter = { color:'#a98c99', fontSize:11, letterSpacing:1, textAlign:'center', margin:'26px 0 0' }
+const heroKicker = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.8, margin:'0 0 12px', textTransform:'uppercase' }
+const heroTitle = { color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(29px, 5vw, 46px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500, letterSpacing:'-.02em' }
+const heroText = { color:'#725f65', fontSize:15, lineHeight:1.65, maxWidth:560, margin:'0 auto 34px' }
+const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap:18, position:'relative' }
+const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'30px 26px', minHeight:390, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f', backgroundSize:'cover' }
+const tarjetaCabello = { backgroundImage:'linear-gradient(145deg, rgba(53, 26, 30, .22), rgba(77, 28, 48, .92)), linear-gradient(120deg, #d8bda9 0%, #99736a 44%, #6e354b 100%)' }
+const tarjetaUnas = { backgroundImage:'linear-gradient(145deg, rgba(62, 30, 39, .16), rgba(77, 27, 49, .88)), linear-gradient(120deg, #d8c6b4 0%, #b58e83 46%, #74374e 100%)' }
+const tarjetaOverlay = { position:'absolute', inset:0, zIndex:-1, background:'linear-gradient(180deg, rgba(255,255,255,.08), transparent 38%, rgba(35,15,24,.18))' }
+const tarjetaContenido = { position:'relative', zIndex:1, marginTop:'auto', maxWidth:360 }
+const opcionEtiquetaClaro = { color:'#f8e7df', fontSize:10, fontWeight:800, letterSpacing:1.5, marginBottom:9 }
+const opcionTituloClaro = { color:'#fffaf6', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 4vw, 34px)', fontWeight:500, lineHeight:1.08, margin:'0 0 11px' }
+const opcionTextoClaro = { color:'#fff4ef', fontSize:14, lineHeight:1.6, margin:'0 0 22px', maxWidth:330 }
+const botonImagenClaro = { border:'1px solid rgba(255,255,255,.68)', borderRadius:999, padding:'12px 17px', background:'rgba(255,255,255,.94)', color:'#702f48', fontWeight:800, fontSize:14, cursor:'pointer' }
+const avisoContactoClaro = { color:'#fff4ef', fontSize:12, lineHeight:1.5, margin:'14px 0 0' }
