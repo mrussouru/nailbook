@@ -382,7 +382,7 @@ BEGIN
           'x' ||
           pg_catalog.substr(
             pg_catalog.md5(
-              v_candidatas[indices.i]::text
+              c.id::text
               || ':'
               || pg_catalog.to_char(
                    f.fecha::date,
@@ -395,10 +395,9 @@ BEGIN
         )::bit(28)
       )::integer AS clave
 
-    FROM pg_catalog.generate_subscripts(
-      v_candidatas,
-      1
-    ) AS indices(i)
+    FROM pg_catalog.unnest(
+      v_candidatas
+    ) AS c(id)
 
     CROSS JOIN LATERAL pg_catalog.generate_series(
       p_fecha::timestamp,
