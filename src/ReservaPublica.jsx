@@ -544,7 +544,8 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
       </div>
 
       <div style={opcionesGrid}>
-        <section style={{ ...opcionCard, ...tarjetaCabello }}>
+        <section style={opcionCard}>
+          <img src={cabelloTamy} alt="" aria-hidden="true" style={tarjetaFotoCabello} />
           <div style={tarjetaOverlay} />
           <div style={tarjetaContenido}>
             <h2 style={opcionTituloClaro}>Cabello con Tamy</h2>
@@ -564,7 +565,8 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
           </div>
         </section>
 
-        <section style={{ ...opcionCard, ...tarjetaUnas }}>
+        <section style={opcionCard}>
+          <img src={unasPestanas} alt="" aria-hidden="true" style={tarjetaFotoUnas} />
           <div style={tarjetaOverlay} />
           <div style={tarjetaContenido}>
             <h2 style={opcionTituloClaro}>Uñas &amp; Pestañas</h2>
@@ -605,11 +607,12 @@ const btnVolver = { background:'transparent', border:'none', color:'#b05080', pa
 const heroKicker = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.8, margin:'0 0 12px', textTransform:'uppercase' }
 const heroTitle = { color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(29px, 5vw, 46px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500, letterSpacing:'-.02em' }
 const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap:18, position:'relative' }
-const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'26px 24px', minHeight:320, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f', backgroundSize:'cover', backgroundRepeat:'no-repeat' }
-const tarjetaCabello = { backgroundImage:`linear-gradient(90deg, rgba(77, 24, 45, .90) 0%, rgba(102, 37, 59, .56) 28%, rgba(105, 51, 64, .12) 52%, rgba(105, 51, 64, 0) 72%), linear-gradient(0deg, rgba(48, 18, 29, .34) 0%, rgba(48, 18, 29, 0) 38%), url(${cabelloTamy})`, backgroundPosition:'68% center', backgroundSize:'auto 100%' }
-const tarjetaUnas = { backgroundImage:`linear-gradient(90deg, rgba(77, 24, 45, .90) 0%, rgba(102, 37, 59, .54) 28%, rgba(105, 51, 64, .10) 52%, rgba(105, 51, 64, 0) 72%), linear-gradient(0deg, rgba(48, 18, 29, .34) 0%, rgba(48, 18, 29, 0) 38%), url(${unasPestanas})`, backgroundPosition:'58% center', backgroundSize:'118% auto' }
-const tarjetaOverlay = { position:'absolute', inset:0, zIndex:-1, background:'linear-gradient(0deg, rgba(35,15,24,.20), rgba(35,15,24,0) 34%)' }
-const tarjetaContenido = { position:'relative', zIndex:1, marginTop:'auto', maxWidth:360 }
+const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'26px 24px', minHeight:320, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f' }
+const tarjetaFotoBase = { position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', zIndex:0 }
+const tarjetaFotoCabello = { ...tarjetaFotoBase, objectPosition:'56% center' }
+const tarjetaFotoUnas = { ...tarjetaFotoBase, objectPosition:'58% center' }
+const tarjetaOverlay = { position:'absolute', inset:0, zIndex:1, background:'linear-gradient(90deg, rgba(77,24,45,.88) 0%, rgba(102,37,59,.54) 28%, rgba(105,51,64,.10) 52%, rgba(105,51,64,0) 72%), linear-gradient(0deg, rgba(48,18,29,.30) 0%, rgba(48,18,29,0) 38%)' }
+const tarjetaContenido = { position:'relative', zIndex:2, marginTop:'auto', maxWidth:360 }
 const opcionTituloClaro = { color:'#fffaf6', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 4vw, 34px)', fontWeight:500, lineHeight:1.08, margin:'0 0 11px' }
 const opcionTextoClaro = { color:'#fff4ef', fontSize:14, lineHeight:1.6, margin:'0 0 22px', maxWidth:330 }
 const botonImagenClaro = { border:'1px solid rgba(255,255,255,.68)', borderRadius:999, padding:'12px 17px', background:'rgba(255,255,255,.94)', color:'#702f48', fontWeight:800, fontSize:14, cursor:'pointer' }
