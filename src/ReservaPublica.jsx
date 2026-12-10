@@ -21,6 +21,9 @@ export default function ReservaPublica() {
   const [paisTelefono, setPaisTelefono] = useState('UY')
   const [nota, setNota] = useState('')
   const [cargando, setCargando] = useState(false)
+  const [cargandoCatalogo, setCargandoCatalogo] = useState(true)
+  const [catalogoError, setCatalogoError] = useState('')
+  const [versionCatalogo, setVersionCatalogo] = useState(0)
   const [enviado, setEnviado] = useState(false)
   const [error, setError] = useState('')
   const [relacionesServicios, setRelacionesServicios] = useState([]);
@@ -32,31 +35,83 @@ export default function ReservaPublica() {
   const hoy = formatDate(new Date())
 
   useEffect(() => {
-    supabase.from('servicios').select('id,nombre,duracion,precio,activo,orden').eq('activo', true).order('orden')
-      .then(({ data }) => {
-        setServicios(data || [])
-        if (data && data[0]) setServicioId(data[0].id)
-      })
-  
-    // NUEVO ↓↓↓
-    supabase
-      .from('profesionales')
-      .select('id,nombre,activa,reservable_publicamente')
-      .eq('activa', true)
-      .eq('reservable_publicamente', true)
-      .order('nombre')
-      .then(({ data }) => {
-        setProfesionales(data || [])
-      })
+    let activo = true;
+    setCargandoCatalogo(true);
+    setCatalogoError('');
 
-          supabase
-      .from("profesionales_servicios")
-      .select("profesional_id,servicio_id")
-      .then(({ data }) => {
-        setRelacionesServicios(data || []);
-      });
+    supabase.rpc('catalogo_reservas_publicas').then(({ data, error: catalogoRpcError }) => {
+      if (!activo) return;
 
-  }, [])
+      if (catalogoRpcError) {
+        setServicios([]);
+        setProfesionales([]);
+        setRelacionesServicios([]);
+        setServicioId('');
+        setCatalogoError('No se pudo cargar el catálogo. Podés reintentar.');
+        return;
+      }
+
+      const serviciosPorId = new Map();
+      const profesionalesPorId = new Map();
+      const relaciones = [];
+      const relacionesVistas = new Set();
+
+      for (const fila of Array.isArray(data) ? data : []) {
+        if (!fila?.servicio_id || !fila?.profesional_id) continue;
+
+        if (!serviciosPorId.has(fila.servicio_id)) {
+          serviciosPorId.set(fila.servicio_id, {
+            id: fila.servicio_id,
+            nombre: fila.servicio_nombre,
+            duracion: fila.duracion,
+            precio: fila.precio,
+            orden: fila.orden
+          });
+        }
+
+        if (!profesionalesPorId.has(fila.profesional_id)) {
+          profesionalesPorId.set(fila.profesional_id, {
+            id: fila.profesional_id,
+            nombre: fila.profesional_nombre
+          });
+        }
+
+        const relacionKey = `${fila.profesional_id}:${fila.servicio_id}`;
+        if (!relacionesVistas.has(relacionKey)) {
+          relacionesVistas.add(relacionKey);
+          relaciones.push({
+            profesional_id: fila.profesional_id,
+            servicio_id: fila.servicio_id
+          });
+        }
+      }
+
+      const serviciosCatalogo = Array.from(serviciosPorId.values());
+      const profesionalesCatalogo = Array.from(profesionalesPorId.values());
+
+      setServicios(serviciosCatalogo);
+      setProfesionales(profesionalesCatalogo);
+      setRelacionesServicios(relaciones);
+      setServicioId(actual =>
+        serviciosCatalogo.some(servicio => servicio.id === actual)
+          ? actual
+          : serviciosCatalogo[0]?.id || ''
+      );
+    }).catch(() => {
+      if (!activo) return;
+      setServicios([]);
+      setProfesionales([]);
+      setRelacionesServicios([]);
+      setServicioId('');
+      setCatalogoError('No se pudo cargar el catálogo. Podés reintentar.');
+    }).finally(() => {
+      if (activo) setCargandoCatalogo(false);
+    });
+
+    return () => {
+      activo = false;
+    };
+  }, [versionCatalogo])
 
   const servicioInfo = servicios.find(s => s.id === servicioId)
 
@@ -266,6 +321,30 @@ export default function ReservaPublica() {
             <br/><br/>
             Nos vamos a contactar por WhatsApp al <strong>{telefono}</strong> para confirmarlo. ¡Gracias! 🌸
           </p>
+        </div>
+      </Contenedor>
+    )
+  }
+
+  if (cargandoCatalogo || catalogoError || serviciosDisponibles.length === 0) {
+    return (
+      <Contenedor>
+        <div style={{ textAlign:'center', padding:'40px 20px' }}>
+          <h2 style={{ color:'#b05080', margin:'0 0 8px' }}>
+            {cargandoCatalogo ? 'Cargando servicios...' : 'No hay servicios disponibles'}
+          </h2>
+          <p style={{ color:'#555', fontSize:14, lineHeight:1.6 }}>
+            {catalogoError || 'En este momento no hay servicios disponibles para reservar online.'}
+          </p>
+          {catalogoError && (
+            <button
+              type="button"
+              onClick={() => setVersionCatalogo(version => version + 1)}
+              style={{ padding:'10px 18px', borderRadius:10, border:'none', background:'#b05080', color:'#fff', fontWeight:700, cursor:'pointer' }}
+            >
+              Reintentar
+            </button>
+          )}
         </div>
       </Contenedor>
     )
