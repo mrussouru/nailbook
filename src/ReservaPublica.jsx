@@ -30,6 +30,7 @@ export default function ReservaPublica() {
   const [catalogoError, setCatalogoError] = useState('')
   const [versionCatalogo, setVersionCatalogo] = useState(0)
   const [vista, setVista] = useState('inicio')
+  const [pasoReserva, setPasoReserva] = useState(1)
   const [avisoWhatsapp, setAvisoWhatsapp] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [error, setError] = useState('')
@@ -351,6 +352,7 @@ export default function ReservaPublica() {
         }}
         onReservar={() => {
           setAvisoWhatsapp(false)
+          setPasoReserva(1)
           setVista('reserva')
         }}
       />
@@ -381,158 +383,181 @@ export default function ReservaPublica() {
     )
   }
 
+        const servicioSeleccionado = serviciosDisponibles.find(s => s.id === servicioId)
+        const profesionalSeleccionada = profesionalId
+          ? profesionalesDisponibles.find(p => p.id === profesionalId)
+          : null
+        const resumenFecha = fecha ? parseDate(fecha).toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' }) : ''
+
         return (
           <Contenedor>
             <button
               type="button"
-              onClick={() => setVista('inicio')}
+              onClick={() => {
+                if (pasoReserva === 1) setVista('inicio')
+                else setPasoReserva(paso => paso - 1)
+              }}
               style={btnVolver}
             >
-              ← Volver a opciones
+              ← {pasoReserva === 1 ? 'Volver a opciones' : 'Volver'}
             </button>
-            <div style={{ textAlign:'center', marginBottom: 20 }}>
-            <img
-        src={logo}
-        alt="Tamy Ayelen"
-        style={{
-          width: 150,
-          marginBottom: 12
-        }}
-      />
 
-        <h1 style={{ margin:'4px 0 2px', fontSize: 22, color:'#b05080' }}>Reservá tu turno</h1>
-        <p style={{ margin:0, fontSize:13, color:'#888' }}>Elegí servicio, día y horario</p>
-      </div>
+            <div style={reservaEncabezado}>
+              <div style={progresoTexto}>Paso {pasoReserva} de 4</div>
+              <div style={progresoBarra} aria-hidden="true"><span style={{ ...progresoActivo, width:`${pasoReserva * 25}%` }} /></div>
+              <h1 style={reservaTitulo}>
+                {pasoReserva === 1 && '¿Qué servicio querés reservar?'}
+                {pasoReserva === 2 && '¿Con quién querés atenderte?'}
+                {pasoReserva === 3 && 'Elegí día y horario'}
+                {pasoReserva === 4 && 'Ya casi está'}
+              </h1>
+              {pasoReserva === 4 && <p style={reservaSubtitulo}>Dejanos tus datos para completar la reserva.</p>}
+            </div>
 
-      {/* Servicio */}
-      <Campo label="Servicio *">
-        <select value={servicioId} onChange={e => { setServicioId(e.target.value); setProfesionalId(''); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }} style={inputStyle}>
-        {serviciosDisponibles.map(s => (
-  <option key={s.id} value={s.id}>
-    {s.nombre} · {s.duracion} min · ${Number(s.precio).toLocaleString('es-AR')}
-  </option>
-))}
-        </select>
-      </Campo>
-      <Campo label="Profesional">
-          <select
-            value={profesionalId}
-            onChange={e => {
-              setProfesionalId(e.target.value);
-              setHora("");
-              setDisponibilidadHoraria([]);
-              setCargandoDisponibilidad(true);
-              setError('');
-            }}
-            style={inputStyle}
-          >
-            <option value="">
-              ✨ Asignación automática (recomendado)
-            </option>
-
-            {profesionalesDisponibles.map(p => (
-              <option key={p.id} value={p.id}>
-                {p.nombre}
-              </option>
-            ))}
-          </select>
-        </Campo>
-
-      {/* Mini calendario */}
-      <Campo label="Día *">
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
-          <button onClick={() => setMesActual(new Date(mesActual.getFullYear(), mesActual.getMonth()-1, 1))} style={btnNav}>‹</button>
-          <span style={{ fontWeight:700, color:'#b05080', fontSize:14 }}>{MESES[mesActual.getMonth()]} {mesActual.getFullYear()}</span>
-          <button onClick={() => setMesActual(new Date(mesActual.getFullYear(), mesActual.getMonth()+1, 1))} style={btnNav}>›</button>
-        </div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:3, marginBottom:3 }}>
-          {DIAS_SEMANA.map(d => <div key={d} style={{ textAlign:'center', fontSize:11, fontWeight:700, color:'#b05080' }}>{d}</div>)}
-        </div>
-        <div style={{ display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:3 }}>
-          {getDiasDelMes(mesActual).map((dia, i) => {
-            if (!dia) return <div key={i} />
-            const fStr = formatDate(dia)
-            const pasado = fStr < hoy
-            const sel = fStr === fecha
-            return (
-              <button key={i} disabled={pasado} onClick={() => { setFecha(fStr); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }}
-                style={{ padding:'6px 0', borderRadius:8, border:'none', cursor: pasado ? 'default':'pointer',
-                  background: sel ? '#b05080' : pasado ? '#f5f5f5' : '#fdf6f8',
-                  color: sel ? '#fff' : pasado ? '#ccc' : '#2d1f27', fontWeight:600, fontSize:13 }}>
-                {dia.getDate()}
-              </button>
-            )
-          })}
-        </div>
-      </Campo>
-
-      {/* Horarios */}
-      <Campo label="Horario *">
-        {cargandoDisponibilidad ? (
-          <div style={{ color:'#888', fontSize:13 }}>Consultando disponibilidad...</div>
-        ) : disponibilidadHoraria.length === 0 ? (
-          <div style={{ color:'#888', fontSize:13 }}>No hay horarios disponibles para esta selección.</div>
-        ) : (
-          <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
-            {disponibilidadHoraria.map(item => {
-              const sel = hora === item.hora;
-              return (
-                <button
-                  key={item.hora}
-                  onClick={() => setHora(item.hora)}
-                  title="Horario disponible"
-                  style={{
-                    padding:'7px 11px',
-                    borderRadius:10,
-                    border: sel ? '2px solid #b05080' : '2px solid #f0d9e8',
-                    background: sel ? '#b05080' : '#fff',
-                    color: sel ? '#fff' : '#2d1f27',
-                    fontWeight:600,
-                    fontSize:13,
-                    cursor:'pointer'
-                  }}
-                >
-                  {item.hora}
+            {pasoReserva === 1 && (
+              <>
+                <div style={opcionesPaso}>
+                  {serviciosDisponibles.map(servicio => {
+                    const seleccionado = servicio.id === servicioId
+                    return (
+                      <button
+                        type="button"
+                        key={servicio.id}
+                        onClick={() => {
+                          setServicioId(servicio.id)
+                          setProfesionalId('')
+                          setHora('')
+                          setDisponibilidadHoraria([])
+                          setCargandoDisponibilidad(true)
+                          setError('')
+                        }}
+                        style={{ ...tarjetaServicio, ...(seleccionado ? tarjetaServicioActiva : {}) }}
+                        aria-pressed={seleccionado}
+                      >
+                        <span style={tarjetaServicioNombre}>{servicio.nombre}</span>
+                        <span style={tarjetaServicioMeta}>{servicio.duracion} min · ${Number(servicio.precio).toLocaleString('es-AR')}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <button type="button" onClick={() => { setError(''); setPasoReserva(2) }} disabled={!servicioId} style={botonContinuar}>
+                  Continuar
                 </button>
-              );
-            })}
-          </div>
-        )}
-      </Campo>
+              </>
+            )}
 
-      <Campo label="Tu nombre *">
-        <input value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Ej: Laura Pérez" style={inputStyle} />
-      </Campo>
+            {pasoReserva === 2 && (
+              <>
+                <div style={opcionesPaso}>
+                  <button
+                    type="button"
+                    onClick={() => { setProfesionalId(''); setHora(''); setError('') }}
+                    style={{ ...tarjetaProfesional, ...(!profesionalId ? tarjetaProfesionalActiva : {}) }}
+                    aria-pressed={!profesionalId}
+                  >
+                    <span style={tarjetaServicioNombre}>Asignación automática</span>
+                    <span style={tarjetaServicioMeta}>Te mostramos cualquier horario disponible.</span>
+                  </button>
+                  {profesionalesDisponibles.map(profesional => {
+                    const seleccionado = profesional.id === profesionalId
+                    return (
+                      <button
+                        type="button"
+                        key={profesional.id}
+                        onClick={() => { setProfesionalId(profesional.id); setHora(''); setError('') }}
+                        style={{ ...tarjetaProfesional, ...(seleccionado ? tarjetaProfesionalActiva : {}) }}
+                        aria-pressed={seleccionado}
+                      >
+                        <span style={tarjetaServicioNombre}>{profesional.nombre}</span>
+                        <span style={tarjetaServicioMeta}>Profesional disponible para {servicioSeleccionado?.nombre}.</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <button type="button" onClick={() => { setError(''); setPasoReserva(3) }} disabled={!servicioId} style={botonContinuar}>
+                  Continuar
+                </button>
+              </>
+            )}
 
-      <CampoTelefono
-        pais={paisTelefono}
-        numero={telefono}
-        onChange={({ pais, numero }) => {
-          setPaisTelefono(pais)
-          setTelefono(numero)
-        }}
-        requerido
-        disabled={cargando}
-        label="Tu WhatsApp"
-      />
+            {pasoReserva === 3 && (
+              <>
+                <Campo label="Día *">
+                  <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+                    <button type="button" onClick={() => setMesActual(new Date(mesActual.getFullYear(), mesActual.getMonth()-1, 1))} style={btnNav}>‹</button>
+                    <span style={{ fontWeight:700, color:'#7d354f', fontSize:14 }}>{MESES[mesActual.getMonth()]} {mesActual.getFullYear()}</span>
+                    <button type="button" onClick={() => setMesActual(new Date(mesActual.getFullYear(), mesActual.getMonth()+1, 1))} style={btnNav}>›</button>
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:3, marginBottom:3 }}>
+                    {DIAS_SEMANA.map(d => <div key={d} style={{ textAlign:'center', fontSize:11, fontWeight:700, color:'#7d354f' }}>{d}</div>)}
+                  </div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(7, 1fr)', gap:3 }}>
+                    {getDiasDelMes(mesActual).map((dia, i) => {
+                      if (!dia) return <div key={i} />
+                      const fStr = formatDate(dia)
+                      const pasado = fStr < hoy
+                      const sel = fStr === fecha
+                      return (
+                        <button type="button" key={i} disabled={pasado} onClick={() => { setFecha(fStr); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }}
+                          style={{ padding:'6px 0', borderRadius:8, border:'none', cursor: pasado ? 'default':'pointer', background: sel ? '#7d354f' : pasado ? '#f5f5f5' : '#fdf6f8', color: sel ? '#fff' : pasado ? '#ccc' : '#2d1f27', fontWeight:600, fontSize:13 }}>
+                          {dia.getDate()}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </Campo>
 
-      <Campo label="Nota (opcional)">
-        <textarea value={nota} onChange={e => setNota(e.target.value)} rows={2} placeholder="Alguna preferencia o diseño en mente..." style={{...inputStyle, resize:'vertical'}} />
-      </Campo>
+                <Campo label="Horario *">
+                  {cargandoDisponibilidad ? (
+                    <div style={estadoPaso}>Consultando disponibilidad...</div>
+                  ) : disponibilidadHoraria.length === 0 ? (
+                    <div style={estadoPaso}>No hay horarios disponibles para esta selección.</div>
+                  ) : (
+                    <div style={horariosGrid}>
+                      {disponibilidadHoraria.map(item => {
+                        const sel = hora === item.hora
+                        return (
+                          <button type="button" key={item.hora} onClick={() => setHora(item.hora)} style={{ ...chipHorario, ...(sel ? chipHorarioActivo : {}) }} aria-pressed={sel}>
+                            {item.hora}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                </Campo>
+                {error && <div style={errorPaso}>⚠️ {error}</div>}
+                <button type="button" onClick={() => { setError(''); setPasoReserva(4) }} disabled={!fecha || !hora || cargandoDisponibilidad} style={botonContinuar}>
+                  Continuar
+                </button>
+              </>
+            )}
 
-      {error && <div style={{ color:'#c0392b', fontSize:13, fontWeight:600, marginBottom:14 }}>⚠️ {error}</div>}
-
-      <button onClick={confirmarReserva} disabled={cargando}
-        style={{ width:'100%', padding:13, borderRadius:14, border:'none', background:'#b05080', color:'#fff',
-          fontWeight:700, fontSize:15, cursor: cargando ? 'default' : 'pointer', opacity: cargando ? 0.7 : 1 }}>
-        {cargando ? 'Reservando...' : 'Reservar turno'}
-      </button>
-      <p style={{ textAlign:'center', fontSize:12, color:'#aaa', marginTop:10 }}>
-        Tu turno queda pendiente hasta que lo confirmemos por WhatsApp.
-      </p>
-    </Contenedor>
-  )
-}
+            {pasoReserva === 4 && (
+              <>
+                <div style={resumenReserva}>
+                  <div><span>Servicio</span><strong>{servicioSeleccionado?.nombre}</strong></div>
+                  <div><span>Profesional</span><strong>{profesionalSeleccionada?.nombre || 'Asignación automática'}</strong></div>
+                  <div><span>Día</span><strong>{resumenFecha}</strong></div>
+                  <div><span>Hora</span><strong>{hora}</strong></div>
+                  <div><span>Precio</span><strong>${Number(servicioSeleccionado?.precio || 0).toLocaleString('es-AR')}</strong></div>
+                </div>
+                <Campo label="Tu nombre *">
+                  <input value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Ej: Laura Pérez" style={inputStyle} />
+                </Campo>
+                <CampoTelefono pais={paisTelefono} numero={telefono} onChange={({ pais, numero }) => { setPaisTelefono(pais); setTelefono(numero) }} requerido disabled={cargando} label="Tu WhatsApp" />
+                <Campo label="Nota (opcional)">
+                  <textarea value={nota} onChange={e => setNota(e.target.value)} rows={2} placeholder="Alguna preferencia o diseño en mente..." style={{ ...inputStyle, resize:'vertical' }} />
+                </Campo>
+                {error && <div style={errorPaso}>⚠️ {error}</div>}
+                <button type="button" onClick={confirmarReserva} disabled={cargando} style={{ ...botonContinuar, opacity:cargando ? .7 : 1 }}>
+                  {cargando ? 'Reservando...' : 'Reservar turno'}
+                </button>
+                <p style={{ textAlign:'center', fontSize:12, color:'#aaa', marginTop:10 }}>Tu turno queda pendiente hasta que lo confirmemos por WhatsApp.</p>
+              </>
+            )}
+          </Contenedor>
+        )
+      }
 
 function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
   return (
@@ -601,6 +626,27 @@ function Campo({ label, children }) {
   )
 }
 
+const reservaEncabezado = { textAlign:'center', marginBottom:18 }
+const progresoTexto = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.2, textTransform:'uppercase', marginBottom:7 }
+const progresoBarra = { height:3, borderRadius:99, background:'#f1dce7', overflow:'hidden', margin:'0 auto 20px', maxWidth:260 }
+const progresoActivo = { display:'block', height:'100%', background:'#7d354f', borderRadius:99, transition:'width .2s ease' }
+const reservaTitulo = { margin:'0', color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 6vw, 36px)', lineHeight:1.08, fontWeight:500 }
+const reservaSubtitulo = { margin:'8px 0 0', color:'#76656b', fontSize:14, lineHeight:1.5 }
+const opcionesPaso = { display:'grid', gap:10, marginBottom:18 }
+const tarjetaServicio = { width:'100%', display:'flex', flexDirection:'column', alignItems:'flex-start', gap:6, padding:'16px 17px', borderRadius:16, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', textAlign:'left', cursor:'pointer' }
+const tarjetaServicioActiva = { border:'2px solid #7d354f', background:'#fdf1f4', padding:'15px 16px' }
+const tarjetaProfesional = { ...tarjetaServicio, padding:'14px 17px' }
+const tarjetaProfesionalActiva = { ...tarjetaServicioActiva, padding:'13px 16px' }
+const tarjetaServicioNombre = { fontFamily:'Georgia, serif', fontSize:18, fontWeight:600 }
+const tarjetaServicioMeta = { color:'#76656b', fontSize:13, lineHeight:1.4 }
+const botonContinuar = { width:'100%', padding:'13px 16px', borderRadius:999, border:'none', background:'#7d354f', color:'#fffaf6', fontWeight:800, fontSize:15, cursor:'pointer' }
+const horariosGrid = { display:'grid', gridTemplateColumns:'repeat(3, minmax(0, 1fr))', gap:8 }
+const chipHorario = { padding:'10px 8px', borderRadius:12, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', fontWeight:700, fontSize:14, cursor:'pointer' }
+const chipHorarioActivo = { borderColor:'#7d354f', background:'#7d354f', color:'#fff' }
+const estadoPaso = { color:'#76656b', fontSize:13, lineHeight:1.5, padding:'8px 0' }
+const errorPaso = { color:'#c0392b', fontSize:13, fontWeight:600, marginBottom:14 }
+const resumenReserva = { display:'grid', gap:8, padding:'14px 16px', marginBottom:20, borderRadius:16, background:'#fdf3f6', color:'#3c202b' }
+const resumenReservaItem = {}
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
