@@ -576,7 +576,8 @@ export default function ReservaPublica() {
                 <Campo label="Tu nombre *">
                   <input value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Ej: Laura Pérez" style={inputStyle} />
                 </Campo>
-                <div style={campoWhatsappPaso4}>
+                <div className="reserva-whatsapp-compacto" style={campoWhatsappPaso4}>
+                  <style>{whatsappCompactCss}</style>
                   <CampoTelefono pais={paisTelefono} numero={telefono} onChange={({ pais, numero }) => { setPaisTelefono(pais); setTelefono(numero) }} requerido disabled={cargando} label="Tu WhatsApp" />
                 </div>
                 <Campo label="Nota (opcional)">
@@ -693,7 +694,8 @@ const resumenReservaFilas = { display:'grid', gap:8 }
 const resumenReservaFila = { display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:16, borderBottom:'1px solid rgba(125,53,79,.10)', paddingBottom:6 }
 const resumenReservaLabel = { color:'#977685', fontSize:12, fontWeight:700 }
 const resumenReservaValor = { color:'#3c202b', fontSize:13, fontWeight:700, textAlign:'right' }
-const campoWhatsappPaso4 = { marginBottom:18, padding:'12px 13px', borderRadius:15, border:'1px solid #efd8e2', background:'#fffaf8' }
+const campoWhatsappPaso4 = { marginBottom:18, padding:'8px 13px', borderRadius:15, border:'1px solid #efd8e2', background:'#fffaf8' }
+const whatsappCompactCss = '.reserva-whatsapp-compacto > div > div { gap: 4px !important; }'
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
