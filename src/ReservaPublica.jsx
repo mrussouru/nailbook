@@ -6,9 +6,24 @@ import CampoTelefono from "./components/CampoTelefono";
 import { normalizarTelefono } from "./utils/telefonos";
 import cabelloTamy from "./assets/publico/cabello-tamy.jpg";
 import unasPestanas from "./assets/publico/unas-pestanas.png";
+import capping from "./assets/publico/servicios/capping.png";
+import esmaltadoSemi from "./assets/publico/servicios/esmaltado-semi.png";
+import softGel from "./assets/publico/servicios/soft-gel.png";
+import liftingPestanas from "./assets/publico/servicios/lifting-pestanas.png";
+import extensionesVolumenNatural from "./assets/publico/servicios/extensiones-volumen-natural.png";
+import mantenimientoExtensiones from "./assets/publico/servicios/mantenimiento-extensiones.png";
 
 // Completar únicamente cuando exista el número oficial confirmado de Tamy.
 const WHATSAPP_TAMY_URL = '';
+
+const imagenesServicio = {
+  capping,
+  esmaltado_semi: esmaltadoSemi,
+  soft_gel: softGel,
+  lifting_pestanas: liftingPestanas,
+  extensiones_de_pestanas_vol_natural: extensionesVolumenNatural,
+  mantenimiento_extensiones_de_pestanas_hasta_21_dias: mantenimientoExtensiones
+};
 
 export default function ReservaPublica() {
   const [servicios, setServicios] = useState([])
@@ -434,8 +449,14 @@ export default function ReservaPublica() {
                         style={{ ...tarjetaServicio, ...(seleccionado ? tarjetaServicioActiva : {}) }}
                         aria-pressed={seleccionado}
                       >
-                        <span style={tarjetaServicioNombre}>{servicio.nombre}</span>
-                        <span style={tarjetaServicioMeta}>{servicio.duracion} min · ${Number(servicio.precio).toLocaleString('es-AR')}</span>
+                        {imagenesServicio[servicio.id] && (
+                          <img src={imagenesServicio[servicio.id]} alt="" aria-hidden="true" style={tarjetaServicioImagen} />
+                        )}
+                        <span style={tarjetaServicioContenido}>
+                          <span style={tarjetaServicioNombre}>{servicio.nombre}</span>
+                          <span style={tarjetaServicioMeta}>{servicio.duracion} min · ${Number(servicio.precio).toLocaleString('es-AR')}</span>
+                        </span>
+                        {seleccionado && <span style={tarjetaServicioCheck} aria-hidden="true">✓</span>}
                       </button>
                     )
                   })}
@@ -633,8 +654,11 @@ const progresoActivo = { display:'block', height:'100%', background:'#7d354f', b
 const reservaTitulo = { margin:'0', color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 6vw, 36px)', lineHeight:1.08, fontWeight:500 }
 const reservaSubtitulo = { margin:'8px 0 0', color:'#76656b', fontSize:14, lineHeight:1.5 }
 const opcionesPaso = { display:'grid', gap:10, marginBottom:18 }
-const tarjetaServicio = { width:'100%', display:'flex', flexDirection:'column', alignItems:'flex-start', gap:6, padding:'16px 17px', borderRadius:16, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', textAlign:'left', cursor:'pointer' }
-const tarjetaServicioActiva = { border:'2px solid #7d354f', background:'#fdf1f4', padding:'15px 16px' }
+const tarjetaServicio = { width:'100%', minHeight:86, display:'flex', alignItems:'stretch', gap:13, padding:0, borderRadius:16, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', textAlign:'left', cursor:'pointer', overflow:'hidden', position:'relative' }
+const tarjetaServicioActiva = { border:'2px solid #7d354f', background:'#fdf1f4' }
+const tarjetaServicioImagen = { width:88, minWidth:88, height:86, objectFit:'cover', display:'block' }
+const tarjetaServicioContenido = { display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'flex-start', gap:5, padding:'10px 34px 10px 0' }
+const tarjetaServicioCheck = { position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', color:'#7d354f', fontSize:18, fontWeight:800 }
 const tarjetaProfesional = { ...tarjetaServicio, padding:'14px 17px' }
 const tarjetaProfesionalActiva = { ...tarjetaServicioActiva, padding:'13px 16px' }
 const tarjetaServicioNombre = { fontFamily:'Georgia, serif', fontSize:18, fontWeight:600 }
