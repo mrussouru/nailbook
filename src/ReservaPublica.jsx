@@ -511,7 +511,7 @@ export default function ReservaPublica() {
 
             {pasoReserva === 3 && (
               <>
-                <Campo label="Día *">
+                <Campo label="Día *" labelStyle={etiquetaPaso3}>
                   <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
                     <button type="button" onClick={() => setMesActual(new Date(mesActual.getFullYear(), mesActual.getMonth()-1, 1))} style={btnNav}>‹</button>
                     <span style={{ fontWeight:700, color:'#7d354f', fontSize:14 }}>{MESES[mesActual.getMonth()]} {mesActual.getFullYear()}</span>
@@ -528,7 +528,7 @@ export default function ReservaPublica() {
                       const sel = fStr === fecha
                       return (
                         <button type="button" key={i} disabled={pasado} onClick={() => { setFecha(fStr); setHora(''); setDisponibilidadHoraria([]); setCargandoDisponibilidad(true); setError('') }}
-                          style={{ padding:'6px 0', borderRadius:8, border:'none', cursor: pasado ? 'default':'pointer', background: sel ? '#7d354f' : pasado ? '#f5f5f5' : '#fdf6f8', color: sel ? '#fff' : pasado ? '#ccc' : '#2d1f27', fontWeight:600, fontSize:13 }}>
+                          style={{ padding:'6px 0', borderRadius:8, border:'none', cursor: pasado ? 'default':'pointer', background: sel ? '#7d354f' : pasado ? '#f7f3f5' : '#fdf6f8', color: sel ? '#fff' : pasado ? '#c9bdc1' : '#2d1f27', fontWeight:600, fontSize:13 }}>
                           {dia.getDate()}
                         </button>
                       )
@@ -536,7 +536,7 @@ export default function ReservaPublica() {
                   </div>
                 </Campo>
 
-                <Campo label="Horario *">
+                <Campo label="Horario *" labelStyle={etiquetaPaso3}>
                   {cargandoDisponibilidad ? (
                     <div style={estadoPaso}>Consultando disponibilidad...</div>
                   ) : disponibilidadHoraria.length === 0 ? (
@@ -646,10 +646,10 @@ function Contenedor({ children, amplio = false }) {
     </div>
   )
 }
-function Campo({ label, children }) {
+function Campo({ label, children, labelStyle }) {
   return (
     <div style={{ marginBottom:16 }}>
-      <label style={{ display:'block', fontSize:12, fontWeight:700, color:'#b05080', marginBottom:5 }}>{label}</label>
+      <label style={{ display:'block', fontSize:12, fontWeight:700, color:'#b05080', marginBottom:5, ...labelStyle }}>{label}</label>
       {children}
     </div>
   )
@@ -660,6 +660,7 @@ const progresoTexto = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpac
 const progresoBarra = { height:3, borderRadius:99, background:'#f1dce7', overflow:'hidden', margin:'0 auto 20px', maxWidth:260 }
 const progresoActivo = { display:'block', height:'100%', background:'#7d354f', borderRadius:99, transition:'width .2s ease' }
 const reservaTitulo = { margin:'0', color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 6vw, 36px)', lineHeight:1.08, fontWeight:500 }
+const etiquetaPaso3 = { color:'#8d5368', fontSize:12, fontWeight:700 }
 const reservaSubtitulo = { margin:'8px 0 0', color:'#76656b', fontSize:14, lineHeight:1.5 }
 const opcionesPaso = { display:'grid', gap:10, marginBottom:18 }
 const tarjetaServicio = { width:'100%', minHeight:86, display:'flex', alignItems:'stretch', gap:13, padding:0, borderRadius:16, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', textAlign:'left', cursor:'pointer', overflow:'hidden', position:'relative' }
@@ -678,7 +679,7 @@ const tarjetaServicioMeta = { display:'block', color:'#76656b', fontSize:13, lin
 const botonContinuar = { width:'100%', padding:'13px 16px', borderRadius:999, border:'none', background:'#7d354f', color:'#fffaf6', fontWeight:800, fontSize:15, cursor:'pointer' }
 const horariosGrid = { display:'grid', gridTemplateColumns:'repeat(3, minmax(0, 1fr))', gap:8 }
 const chipHorario = { padding:'10px 8px', borderRadius:12, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', fontWeight:700, fontSize:14, cursor:'pointer' }
-const chipHorarioActivo = { borderColor:'#7d354f', background:'#7d354f', color:'#fff' }
+const chipHorarioActivo = { borderColor:'#7d354f', background:'#f8e8ee', color:'#64283f', fontWeight:800 }
 const estadoPaso = { color:'#76656b', fontSize:13, lineHeight:1.5, padding:'8px 0' }
 const errorPaso = { color:'#c0392b', fontSize:13, fontWeight:600, marginBottom:14 }
 const resumenReserva = { display:'grid', gap:8, padding:'14px 16px', marginBottom:20, borderRadius:16, background:'#fdf3f6', color:'#3c202b' }
