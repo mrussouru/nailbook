@@ -6,12 +6,12 @@ import CampoTelefono from "./components/CampoTelefono";
 import { normalizarTelefono } from "./utils/telefonos";
 import cabelloTamy from "./assets/publico/cabello-tamy.jpg";
 import unasPestanas from "./assets/publico/unas-pestanas.png";
-import capping from "./assets/publico/servicios/capping.png";
-import esmaltadoSemi from "./assets/publico/servicios/esmaltado-semi.png";
-import softGel from "./assets/publico/servicios/soft-gel.png";
-import liftingPestanas from "./assets/publico/servicios/lifting-pestanas.png";
-import extensionesVolumenNatural from "./assets/publico/servicios/extensiones-volumen-natural.png";
-import mantenimientoExtensiones from "./assets/publico/servicios/mantenimiento-extensiones.png";
+import capping from "./assets/publico/servicios/thumbs/capping.webp";
+import esmaltadoSemi from "./assets/publico/servicios/thumbs/esmaltado-semi.webp";
+import softGel from "./assets/publico/servicios/thumbs/soft-gel.webp";
+import liftingPestanas from "./assets/publico/servicios/thumbs/lifting-pestanas.webp";
+import extensionesVolumenNatural from "./assets/publico/servicios/thumbs/extensiones-volumen-natural.webp";
+import mantenimientoExtensiones from "./assets/publico/servicios/thumbs/mantenimiento-extensiones.webp";
 
 // Completar únicamente cuando exista el número oficial confirmado de Tamy.
 const WHATSAPP_TAMY_URL = '';
