@@ -537,8 +537,8 @@ export default function ReservaPublica() {
 function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
   return (
     <Contenedor amplio>
-      <div style={{ position:'relative', textAlign:'center' }}>
-        <img src={logo} alt="Tamy Ayelén" style={{ width:150, margin:'12px auto 8px' }} />
+      <div style={publicHeader}>
+        <img src={logo} alt="Tamy Ayelén" style={publicLogo} />
         <p style={heroKicker}>Belleza, detalle y atención pensada para vos</p>
         <h1 style={heroTitle}>Elegí cómo querés vivir tu próxima visita</h1>
       </div>
@@ -586,7 +586,7 @@ function InicioPublico({ avisoWhatsapp, onWhatsapp, onReservar }) {
 function Contenedor({ children, amplio = false }) {
   return (
     <div style={{ minHeight:'100vh', background:'linear-gradient(145deg, #fff8fb 0%, #fdf6f8 48%, #f9edf4 100%)', fontFamily:"'Segoe UI', sans-serif", display:'flex', justifyContent:'center', alignItems: amplio ? 'center' : 'flex-start', padding: amplio ? '28px 16px' : '24px 16px' }}>
-      <div style={{ position:'relative', overflow:'hidden', width:'100%', maxWidth: amplio ? 860 : 520, background:'#fff', borderRadius:28, border:'1px solid #f1dce7', padding: amplio ? '42px clamp(18px, 5vw, 56px)' : 24, boxShadow:'0 18px 55px rgba(139, 63, 99, .10)', height:'fit-content' }}>
+      <div style={{ position:'relative', overflow:'hidden', width:'100%', maxWidth: amplio ? 860 : 520, background:'#fff', borderRadius:28, border:'1px solid #f1dce7', padding: amplio ? 'clamp(20px, 4vw, 42px) clamp(18px, 5vw, 56px)' : 24, boxShadow:'0 18px 55px rgba(139, 63, 99, .10)', height:'fit-content' }}>
         {children}
       </div>
     </div>
@@ -604,8 +604,10 @@ function Campo({ label, children }) {
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
-const heroKicker = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.8, margin:'0 0 12px', textTransform:'uppercase' }
-const heroTitle = { color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(29px, 5vw, 46px)', lineHeight:1.08, margin:'0 auto 14px', maxWidth:600, fontWeight:500, letterSpacing:'-.02em' }
+const publicHeader = { position:'relative', textAlign:'center', marginBottom:'clamp(2px, 1vw, 8px)' }
+const publicLogo = { width:'clamp(112px, 30vw, 150px)', margin:'0 auto clamp(4px, 1vw, 8px)' }
+const heroKicker = { color:'#7d354f', fontSize:'clamp(10px, 2.5vw, 11px)', lineHeight:1.2, fontWeight:800, letterSpacing:1.8, margin:'0 0 clamp(7px, 1.8vw, 12px)', textTransform:'uppercase' }
+const heroTitle = { color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(27px, 5vw, 46px)', lineHeight:1.04, margin:'0 auto clamp(10px, 2vw, 14px)', maxWidth:600, fontWeight:500, letterSpacing:'-.02em' }
 const opcionesGrid = { display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap:18, position:'relative' }
 const opcionCard = { position:'relative', overflow:'hidden', borderRadius:24, padding:'26px 24px', minHeight:320, display:'flex', flexDirection:'column', alignItems:'flex-start', boxSizing:'border-box', isolation:'isolate', backgroundColor:'#7d354f' }
 const tarjetaFotoBase = { position:'absolute', inset:0, width:'100%', height:'100%', objectFit:'cover', zIndex:0 }
