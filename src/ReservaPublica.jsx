@@ -476,8 +476,12 @@ export default function ReservaPublica() {
                     style={{ ...tarjetaProfesional, ...(!profesionalId ? tarjetaProfesionalActiva : {}) }}
                     aria-pressed={!profesionalId}
                   >
-                    <span style={tarjetaServicioNombre}>Asignación automática</span>
-                    <span style={tarjetaServicioMeta}>Te mostramos cualquier horario disponible.</span>
+                    <span style={avatarProfesionalAutomatico} aria-hidden="true">✨</span>
+                    <span style={tarjetaProfesionalContenido}>
+                      <span style={tarjetaServicioNombre}>Asignación automática</span>
+                      <span style={tarjetaServicioMeta}>Te asignamos la profesional con mejor disponibilidad</span>
+                    </span>
+                    {!profesionalId && <span style={tarjetaProfesionalCheck} aria-hidden="true">✓</span>}
                   </button>
                   {profesionalesDisponibles.map(profesional => {
                     const seleccionado = profesional.id === profesionalId
@@ -489,8 +493,12 @@ export default function ReservaPublica() {
                         style={{ ...tarjetaProfesional, ...(seleccionado ? tarjetaProfesionalActiva : {}) }}
                         aria-pressed={seleccionado}
                       >
-                        <span style={tarjetaServicioNombre}>{profesional.nombre}</span>
-                        <span style={tarjetaServicioMeta}>Profesional disponible para {servicioSeleccionado?.nombre}.</span>
+                        <span style={avatarProfesional} aria-hidden="true">{profesional.nombre?.trim()?.charAt(0)?.toUpperCase() || '?'}</span>
+                        <span style={tarjetaProfesionalContenido}>
+                          <span style={tarjetaServicioNombre}>{profesional.nombre}</span>
+                          <span style={tarjetaServicioMeta}>Disponible para este servicio</span>
+                        </span>
+                        {seleccionado && <span style={tarjetaProfesionalCheck} aria-hidden="true">✓</span>}
                       </button>
                     )
                   })}
@@ -659,8 +667,12 @@ const tarjetaServicioActiva = { border:'2px solid #7d354f', background:'#fdf1f4'
 const tarjetaServicioImagen = { width:88, minWidth:88, height:86, objectFit:'cover', display:'block' }
 const tarjetaServicioContenido = { display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'flex-start', gap:4, padding:'8px 34px 8px 0', minWidth:0 }
 const tarjetaServicioCheck = { position:'absolute', right:13, top:'50%', transform:'translateY(-50%)', color:'#7d354f', fontSize:18, fontWeight:800 }
-const tarjetaProfesional = { ...tarjetaServicio, padding:'14px 17px' }
-const tarjetaProfesionalActiva = { ...tarjetaServicioActiva, padding:'13px 16px' }
+const tarjetaProfesional = { width:'100%', minHeight:72, display:'flex', alignItems:'center', gap:13, padding:'10px 14px', borderRadius:16, border:'1px solid #ead4df', background:'#fffaf8', color:'#3c202b', textAlign:'left', cursor:'pointer', position:'relative', boxSizing:'border-box' }
+const tarjetaProfesionalActiva = { border:'2px solid #7d354f', background:'#fdf1f4', padding:'9px 13px' }
+const tarjetaProfesionalContenido = { display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'flex-start', gap:4, minWidth:0, paddingRight:28 }
+const avatarProfesional = { width:50, height:50, minWidth:50, display:'grid', placeItems:'center', borderRadius:'50%', background:'#f5e4ea', color:'#7d354f', fontFamily:'Georgia, serif', fontSize:20, fontWeight:700 }
+const avatarProfesionalAutomatico = { ...avatarProfesional, fontFamily:'inherit', fontSize:19 }
+const tarjetaProfesionalCheck = { position:'absolute', right:14, top:'50%', transform:'translateY(-50%)', color:'#7d354f', fontSize:18, fontWeight:800 }
 const tarjetaServicioNombre = { display:'block', maxWidth:'100%', fontFamily:'Georgia, serif', fontSize:'clamp(15px, 4.2vw, 18px)', lineHeight:1.16, fontWeight:600 }
 const tarjetaServicioMeta = { display:'block', color:'#76656b', fontSize:13, lineHeight:1.3 }
 const botonContinuar = { width:'100%', padding:'13px 16px', borderRadius:999, border:'none', background:'#7d354f', color:'#fffaf6', fontWeight:800, fontSize:15, cursor:'pointer' }
