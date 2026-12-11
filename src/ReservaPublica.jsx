@@ -564,16 +564,21 @@ export default function ReservaPublica() {
             {pasoReserva === 4 && (
               <>
                 <div style={resumenReserva}>
-                  <div><span>Servicio</span><strong>{servicioSeleccionado?.nombre}</strong></div>
-                  <div><span>Profesional</span><strong>{profesionalSeleccionada?.nombre || 'Asignación automática'}</strong></div>
-                  <div><span>Día</span><strong>{resumenFecha}</strong></div>
-                  <div><span>Hora</span><strong>{hora}</strong></div>
-                  <div><span>Precio</span><strong>${Number(servicioSeleccionado?.precio || 0).toLocaleString('es-AR')}</strong></div>
+                  <h2 style={resumenReservaTitulo}>Tu reserva</h2>
+                  <div style={resumenReservaFilas}>
+                    <div style={resumenReservaFila}><span style={resumenReservaLabel}>Servicio</span><strong style={resumenReservaValor}>{servicioSeleccionado?.nombre}</strong></div>
+                    <div style={resumenReservaFila}><span style={resumenReservaLabel}>Profesional</span><strong style={resumenReservaValor}>{profesionalSeleccionada?.nombre || 'Asignación automática'}</strong></div>
+                    <div style={resumenReservaFila}><span style={resumenReservaLabel}>Fecha</span><strong style={resumenReservaValor}>{resumenFecha}</strong></div>
+                    <div style={resumenReservaFila}><span style={resumenReservaLabel}>Hora</span><strong style={resumenReservaValor}>{hora}</strong></div>
+                    <div style={resumenReservaFila}><span style={resumenReservaLabel}>Total</span><strong style={resumenReservaValor}>${Number(servicioSeleccionado?.precio || 0).toLocaleString('es-AR')}</strong></div>
+                  </div>
                 </div>
                 <Campo label="Tu nombre *">
                   <input value={cliente} onChange={e => setCliente(e.target.value)} placeholder="Ej: Laura Pérez" style={inputStyle} />
                 </Campo>
-                <CampoTelefono pais={paisTelefono} numero={telefono} onChange={({ pais, numero }) => { setPaisTelefono(pais); setTelefono(numero) }} requerido disabled={cargando} label="Tu WhatsApp" />
+                <div style={campoWhatsappPaso4}>
+                  <CampoTelefono pais={paisTelefono} numero={telefono} onChange={({ pais, numero }) => { setPaisTelefono(pais); setTelefono(numero) }} requerido disabled={cargando} label="Tu WhatsApp" />
+                </div>
                 <Campo label="Nota (opcional)">
                   <textarea value={nota} onChange={e => setNota(e.target.value)} rows={2} placeholder="Alguna preferencia o diseño en mente..." style={{ ...inputStyle, resize:'vertical' }} />
                 </Campo>
@@ -581,7 +586,7 @@ export default function ReservaPublica() {
                 <button type="button" onClick={confirmarReserva} disabled={cargando} style={{ ...botonContinuar, opacity:cargando ? .7 : 1 }}>
                   {cargando ? 'Reservando...' : 'Reservar turno'}
                 </button>
-                <p style={{ textAlign:'center', fontSize:12, color:'#aaa', marginTop:10 }}>Tu turno queda pendiente hasta que lo confirmemos por WhatsApp.</p>
+                <p style={{ textAlign:'center', fontSize:12, color:'#806d76', lineHeight:1.45, margin:'12px 4px 0' }}>Tu turno queda pendiente hasta que lo confirmemos por WhatsApp.</p>
               </>
             )}
           </Contenedor>
@@ -682,8 +687,13 @@ const chipHorario = { padding:'10px 8px', borderRadius:12, border:'1px solid #ea
 const chipHorarioActivo = { borderColor:'#7d354f', background:'#f8e8ee', color:'#64283f', fontWeight:800 }
 const estadoPaso = { color:'#76656b', fontSize:13, lineHeight:1.5, padding:'8px 0' }
 const errorPaso = { color:'#c0392b', fontSize:13, fontWeight:600, marginBottom:14 }
-const resumenReserva = { display:'grid', gap:8, padding:'14px 16px', marginBottom:20, borderRadius:16, background:'#fdf3f6', color:'#3c202b' }
-const resumenReservaItem = {}
+const resumenReserva = { padding:'16px 17px', marginBottom:20, borderRadius:18, border:'1px solid #efd8e2', background:'#fdf5f7', color:'#3c202b' }
+const resumenReservaTitulo = { margin:'0 0 12px', color:'#7d354f', fontFamily:'Georgia, serif', fontSize:18, fontWeight:600 }
+const resumenReservaFilas = { display:'grid', gap:8 }
+const resumenReservaFila = { display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:16, borderBottom:'1px solid rgba(125,53,79,.10)', paddingBottom:6 }
+const resumenReservaLabel = { color:'#977685', fontSize:12, fontWeight:700 }
+const resumenReservaValor = { color:'#3c202b', fontSize:13, fontWeight:700, textAlign:'right' }
+const campoWhatsappPaso4 = { marginBottom:18, padding:'12px 13px', borderRadius:15, border:'1px solid #efd8e2', background:'#fffaf8' }
 const inputStyle = { width:'100%', padding:'10px 14px', borderRadius:10, border:'2px solid #f0d9e8', fontSize:14, outline:'none', boxSizing:'border-box', background:'#fff' }
 const btnNav = { background:'#fce8f3', border:'none', borderRadius:8, width:28, height:28, fontSize:16, cursor:'pointer', color:'#b05080', fontWeight:700 }
 const btnVolver = { background:'transparent', border:'none', color:'#b05080', padding:0, marginBottom:18, fontSize:13, fontWeight:700, cursor:'pointer' }
