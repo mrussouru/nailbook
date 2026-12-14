@@ -339,16 +339,31 @@ export default function ReservaPublica() {
   }
 
   if (enviado) {
+    const primerNombre = cliente.trim().split(/\s+/)[0] || cliente.trim()
+    const fechaConfirmacion = parseDate(fecha).toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' })
+
     return (
       <Contenedor>
-        <div style={{ textAlign:'center', padding:'40px 20px' }}>
-          <div style={{ fontSize:48, marginBottom:12 }}>✅</div>
-          <h2 style={{ color:'#b05080', margin:'0 0 8px' }}>¡Listo, {cliente}!</h2>
-          <p style={{ color:'#555', fontSize:14, lineHeight:1.6 }}>
-            Tu turno para <strong>{servicioInfo?.nombre}</strong> el {parseDate(fecha).toLocaleDateString('es-AR',{weekday:'long',day:'numeric',month:'long'})} a las <strong>{hora}</strong> quedó <strong>pendiente de confirmación</strong>.
-            <br/><br/>
-            Nos vamos a contactar por WhatsApp al <strong>{telefono}</strong> para confirmarlo. ¡Gracias! 🌸
-          </p>
+        <div style={confirmacionReserva}>
+          <div style={confirmacionCheck} aria-hidden="true">✓</div>
+          <h2 style={confirmacionTitulo}>¡Listo, {primerNombre}!</h2>
+          <p style={confirmacionIntro}>Recibimos tu solicitud de reserva.</p>
+
+          <div style={confirmacionResumen}>
+            <h3 style={confirmacionResumenTitulo}>Tu reserva</h3>
+            <div style={confirmacionResumenFilas}>
+              <div style={confirmacionResumenFila}><span style={confirmacionResumenLabel}>Servicio</span><strong style={confirmacionResumenValor}>{servicioInfo?.nombre}</strong></div>
+              <div style={confirmacionResumenFila}><span style={confirmacionResumenLabel}>Fecha</span><strong style={confirmacionResumenValor}>{fechaConfirmacion}</strong></div>
+              <div style={confirmacionResumenFila}><span style={confirmacionResumenLabel}>Hora</span><strong style={confirmacionResumenValor}>{hora}</strong></div>
+            </div>
+            <span style={confirmacionEstado}>Pendiente de confirmación</span>
+          </div>
+
+          <p style={confirmacionMensaje}>Te vamos a contactar por WhatsApp para confirmar tu turno.</p>
+          <p style={confirmacionTelefono}>WhatsApp: {telefono}</p>
+          <button type="button" onClick={() => { setEnviado(false); setVista('inicio'); setPasoReserva(1) }} style={confirmacionVolver}>
+            Volver al inicio
+          </button>
         </div>
       </Contenedor>
     )
@@ -661,6 +676,20 @@ function Campo({ label, children, labelStyle }) {
   )
 }
 
+const confirmacionReserva = { textAlign:'center', padding:'30px 18px 24px' }
+const confirmacionCheck = { width:58, height:58, display:'grid', placeItems:'center', margin:'0 auto 16px', borderRadius:'50%', background:'#f5e4ea', color:'#7d354f', fontSize:30, fontWeight:700 }
+const confirmacionTitulo = { margin:'0 0 8px', color:'#3c202b', fontFamily:'Georgia, serif', fontSize:'clamp(28px, 7vw, 38px)', lineHeight:1.1, fontWeight:500 }
+const confirmacionIntro = { margin:'0 0 22px', color:'#76656b', fontSize:14, lineHeight:1.5 }
+const confirmacionResumen = { padding:'16px 17px', margin:'0 auto 20px', borderRadius:18, border:'1px solid #efd8e2', background:'#fdf5f7', textAlign:'left', color:'#3c202b' }
+const confirmacionResumenTitulo = { margin:'0 0 12px', color:'#7d354f', fontFamily:'Georgia, serif', fontSize:18, fontWeight:600 }
+const confirmacionResumenFilas = { display:'grid', gap:8 }
+const confirmacionResumenFila = { display:'flex', alignItems:'baseline', justifyContent:'space-between', gap:16, borderBottom:'1px solid rgba(125,53,79,.10)', paddingBottom:6 }
+const confirmacionResumenLabel = { color:'#977685', fontSize:12, fontWeight:700 }
+const confirmacionResumenValor = { color:'#3c202b', fontSize:13, fontWeight:700, textAlign:'right' }
+const confirmacionEstado = { display:'inline-block', marginTop:14, padding:'6px 11px', borderRadius:999, background:'#f3e2e9', color:'#7d354f', fontSize:12, fontWeight:800 }
+const confirmacionMensaje = { margin:'0 auto 5px', color:'#5f4a53', fontSize:14, lineHeight:1.5 }
+const confirmacionTelefono = { margin:'0 0 22px', color:'#987e88', fontSize:12 }
+const confirmacionVolver = { width:'100%', padding:'12px 16px', borderRadius:999, border:'1px solid #7d354f', background:'#fffaf8', color:'#7d354f', fontWeight:800, fontSize:14, cursor:'pointer' }
 const reservaEncabezado = { textAlign:'center', marginBottom:18 }
 const progresoTexto = { color:'#7d354f', fontSize:11, fontWeight:800, letterSpacing:1.2, textTransform:'uppercase', marginBottom:7 }
 const progresoBarra = { height:3, borderRadius:99, background:'#f1dce7', overflow:'hidden', margin:'0 auto 20px', maxWidth:260 }
