@@ -14,7 +14,7 @@ import extensionesVolumenNatural from "./assets/publico/servicios/thumbs/extensi
 import mantenimientoExtensiones from "./assets/publico/servicios/thumbs/mantenimiento-extensiones.webp";
 
 // Completar únicamente cuando exista el número oficial confirmado de Tamy.
-const WHATSAPP_TAMY_URL = `https://wa.me/59892287214?text=${encodeURIComponent('Hola Tamy 😊 Quisiera hacer una consulta para coordinar un servicio de cabello.')}`;
+const WHATSAPP_TAMY_URL = `https://wa.me/59892287214?text=${encodeURIComponent('Hola Tamy, quisiera hacer una consulta para coordinar un servicio de cabello.')}`;
 
 const imagenesServicio = {
   capping,
