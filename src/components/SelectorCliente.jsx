@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../supabaseClient";
 import { normalizarTelefono } from "../utils/telefonos";
 
-export default function SelectorCliente({ value, onChange, inputStyle, children }) {
+export default function SelectorCliente({ value, onChange, inputStyle, children, permitirNueva = true }) {
   const [busqueda, setBusqueda] = useState("");
   const [manual, setManual] = useState(!value.cliente_id && !!(value.cliente || value.telefono));
   const [resultados, setResultados] = useState([]);
@@ -142,7 +142,7 @@ export default function SelectorCliente({ value, onChange, inputStyle, children 
           ))}
         </>
       )}
-      {!manual && (
+      {!manual && permitirNueva && (
         <button type="button" style={boton} onClick={() => cambiarModo(true)}>+ Nueva clienta</button>
       )}
     </div>

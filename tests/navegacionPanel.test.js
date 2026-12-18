@@ -16,8 +16,8 @@ test('todas las pantallas administrativas vuelven a Mi agenda al cambiar de modo
   }
 });
 
-test('las seis pantallas propias se conservan en Mi espacio y salen a Dashboard', () => {
-  assert.equal(tamaraDueno.length, 6);
+test('las siete pantallas propias se conservan en Mi espacio y salen a Dashboard', () => {
+  assert.equal(tamaraDueno.length, 7);
   for (const [vista] of tamaraDueno) {
     assert.equal(destinoCambioModo(vista, 'mi-espacio'), vista);
     assert.equal(destinoCambioModo(vista, 'administracion'), 'dashboard');

@@ -19,7 +19,8 @@ export const tamaraDueno = [
     ["servicios-tamara", "💇‍♀️ Mis servicios"],
     ["clientes-tamara", "👩 Mis clientas"],
     ["gastos-tamara", "💸 Gastos"],
-    ["tinturas-tamara", "🎨 Tinturas"]
+    ["tinturas-tamara", "🎨 Tinturas"],
+    ["productos", "🛍️ Productos"]
   ];
 
 export const finanzasDueno = [

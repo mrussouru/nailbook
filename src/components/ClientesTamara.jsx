@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabaseClient";
 import EditarCliente from "./EditarCliente";
+import ComprasProductosCliente from "./ComprasProductosCliente";
 import ComunicacionesCliente from "./ComunicacionesCliente";
 import { construirUrlWhatsApp } from "../utils/whatsapp";
 
@@ -425,6 +426,8 @@ export default function ClientesTamara() {
             />
           </div>
         </div>
+
+        <ComprasProductosCliente key={clienteSeleccionada.cliente_id} clienteId={clienteSeleccionada.cliente_id} />
 
         <ComunicacionesCliente
           clienteId={clienteSeleccionada.cliente_id}
