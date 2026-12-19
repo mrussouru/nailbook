@@ -1,3 +1,5 @@
+import VentaProductoTurnoTamara from "./VentaProductoTurnoTamara";
+import { prepararVentaTurno, registrarVentaTurno, guardarVentaPendiente, leerVentaPendiente } from "../utils/ventaTurnoTamara";
 import TinturasUtilizadasTamara from "./TinturasUtilizadasTamara";
 import { useUsuario } from "../context/UsuarioContext";
 import { admiteTinturas, prepararConsumos, ejecutarOperacion, operacionPendiente, reintentarOperacion } from "../utils/tinturasTamara";
@@ -26,6 +28,8 @@ export default function AgendaTamara() {
   const [sinTinturas, setSinTinturas] = useState(false);
   const [finalizacionPendiente, setFinalizacionPendiente] = useState(null);
   const finalizando = useRef(false);
+  const [ventaProducto, setVentaProducto] = useState(null);
+  const [avisoVenta, setAvisoVenta] = useState("");
   const [errorFinalizacion, setErrorFinalizacion] = useState("");
   const [turnos, setTurnos] = useState([]);
   const [cargando, setCargando] = useState(true);
@@ -239,6 +243,12 @@ export default function AgendaTamara() {
     setTurnoAbierto(turno);
     setDetalles([]);
     setTinturas([]);
+    setAvisoVenta("");
+    const ventaGuardada = leerVentaPendiente(usuario?.auth_id, turno.id);
+    setVentaProducto(ventaGuardada ? { producto_id: ventaGuardada.producto_id, cantidad: String(ventaGuardada.cantidad) } : null);
+    if (ventaGuardada && turno.estado === "completado") {
+      setAvisoVenta("El turno está culminado, pero la venta del producto no quedó confirmada en esta pestaña. Revisá las ventas recientes en Productos antes de registrarla nuevamente.");
+    }
     setSinTinturas(false);
     setErrorFinalizacion("");
     setFinalizacionPendiente(operacionPendiente(usuario?.auth_id, `finalizar:${turno.id}`));
@@ -475,7 +485,7 @@ export default function AgendaTamara() {
   // =========================
 
   async function completarAtencion(reintento = false) {
-    if (!turnoAbierto || finalizando.current) return;
+    if (!turnoAbierto || finalizando.current || (turnoAbierto.estado === "completado" && !reintento)) return;
     setErrorFinalizacion("");
     finalizando.current = true;
     setGuardandoDetalle(true);
@@ -483,7 +493,9 @@ export default function AgendaTamara() {
     const scope = `finalizar:${turnoId}`;
     try {
       let resultado;
+      let venta;
       if (reintento) {
+        venta = leerVentaPendiente(usuario?.auth_id, turnoId);
         resultado = await reintentarOperacion(supabase, usuario?.auth_id, scope);
       } else {
         if (cargandoDetalle || !detalles.length) throw new Error("Agregá al menos un concepto antes de completar.");
@@ -491,7 +503,9 @@ export default function AgendaTamara() {
           throw new Error("Indicá las tinturas utilizadas o marcá «No utilicé tinturas».");
         }
         const consumos = admiteTinturas(detalles) && !sinTinturas ? prepararConsumos(tinturas) : [];
-        if (!window.confirm(`¿Completar esta atención por ${formatearDinero(totalDetalle)}?`)) return;
+        venta = prepararVentaTurno(turnoAbierto, ventaProducto);
+        if (!window.confirm(`¿Completar esta atención por ${formatearDinero(totalDetalle)}?${venta ? " También se registrará la venta del producto por separado." : ""}`)) return;
+        guardarVentaPendiente(usuario?.auth_id, turnoId, venta);
         resultado = await ejecutarOperacion(supabase, usuario?.auth_id, scope, 'completar_atencion_tamara', {
           p_turno_id: turnoId, p_tinturas: consumos
         });
@@ -500,6 +514,19 @@ export default function AgendaTamara() {
       setTurnoAbierto(actual => actual?.id === turnoId ? { ...actual, estado: 'completado' } : actual);
       if (resultado.consumos?.some(c => Number(c.stock_actual) < 0)) {
         setMensajeCita("Atención completada. Hay tinturas con stock negativo: revisá el inventario.");
+      }
+      // La culminación ya está confirmada. Un fallo de venta nunca se presenta
+      // como fallo de la RPC de atención y no vuelve a ejecutar sus consumos.
+      if (venta) {
+        const registro = await registrarVentaTurno(supabase, venta);
+        if (registro.error) {
+          setAvisoVenta(`El turno se culminó, pero no se pudo registrar la venta del producto. ${registro.error} Revisá las ventas recientes en Productos antes de registrarla allí, por si se perdió la respuesta.`);
+        } else {
+          setAvisoVenta("El turno se culminó y la venta del producto quedó registrada. Podés consultarla en Productos o en la ficha de la clienta.");
+        }
+        // No se reintenta automáticamente: cualquier recuperación se hace
+        // desde Productos tras revisar si la venta ya existe.
+        try { guardarVentaPendiente(usuario?.auth_id, turnoId, null); } catch { /* El resultado del servidor ya está informado. */ }
       }
     } catch (e) {
       setErrorFinalizacion(e.message || "No se pudo confirmar la atención. Reintentá la solicitud guardada.");
@@ -1023,6 +1050,12 @@ export default function AgendaTamara() {
           sinTinturas={sinTinturas} setSinTinturas={setSinTinturas}
           disabled={!puedeEditar || guardandoDetalle || Boolean(edicionCita)}
         />
+        {["pendiente", "confirmado"].includes(turnoAbierto.estado) && <VentaProductoTurnoTamara
+          key={turnoAbierto.id} seleccion={ventaProducto} onChange={setVentaProducto}
+          clienteId={turnoAbierto.cliente_id}
+          disabled={!puedeEditar || guardandoDetalle || Boolean(edicionCita)}
+        />}
+        {avisoVenta && <p role="status" style={{ background: '#fff4df', padding: 14, borderRadius: 12, color: '#614b20' }}>{avisoVenta}</p>}
         {errorFinalizacion && <p role="alert" style={{ color: '#a32d3c' }}>{errorFinalizacion}</p>}
         {finalizacionPendiente && <div className="tinturas"><div className="aviso">
           Hay una finalización pendiente de confirmar. Se reenviarán las mismas cantidades sin duplicarlas.

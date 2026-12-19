@@ -1,3 +1,4 @@
+import TotalGastadoClienteTamara from "./TotalGastadoClienteTamara";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../supabaseClient";
 import EditarCliente from "./EditarCliente";
@@ -404,15 +405,14 @@ export default function ClientesTamara() {
               marginTop: 20
             }}
           >
-            <Dato
-              titulo="Total gastado"
-              valor={`$${dinero(
-                clienteSeleccionada.total_gastado
-              )}`}
+            <TotalGastadoClienteTamara
+              key={clienteSeleccionada.cliente_id}
+              clienteId={clienteSeleccionada.cliente_id}
+              servicios={clienteSeleccionada.total_gastado}
             />
 
             <Dato
-              titulo="Ticket promedio"
+              titulo="Ticket promedio por atención"
               valor={`$${dinero(
                 clienteSeleccionada.ticket_promedio
               )}`}
